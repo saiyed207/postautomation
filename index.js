@@ -80,15 +80,22 @@ function enc(plain) {
 }
 
 function dec(cipherB64) {
-  try {
-    const bin = Buffer.from(String(cipherB64), 'base64');
-    if (bin.length < 17) return '';
-    const key = crypto.createHash('sha256').update(APP_SECRET).digest();
-    const decipher = crypto.createDecipheriv('aes-256-cbc', key, bin.subarray(0, 16));
-    return Buffer.concat([decipher.update(bin.subarray(16)), decipher.final()]).toString('utf8');
-  } catch {
-    return '';
+  const secrets = [...new Set([
+    APP_SECRET,
+    'JavaGoat-9f8a7b6c5d4e3f2a1b0c-Change-This-Secret',
+    'AlphaPost-9f8a7b6c5d4e3f2a1b0c-Change-This-Secret',
+  ])];
+  const bin = Buffer.from(String(cipherB64 || ''), 'base64');
+  if (bin.length < 17) return '';
+  for (const sec of secrets) {
+    try {
+      const key = crypto.createHash('sha256').update(sec).digest();
+      const decipher = crypto.createDecipheriv('aes-256-cbc', key, bin.subarray(0, 16));
+      const out = Buffer.concat([decipher.update(bin.subarray(16)), decipher.final()]).toString('utf8');
+      if (out && /^[\x20-\x7E\r\n\t]+$/.test(out)) return out;
+    } catch {}
   }
+  return '';
 }
 
 function strCut(s, len) {
@@ -467,7 +474,9 @@ async function publishAccount(acc, text, imgUrl, brand, applyBrand, link = '', b
   try {
     if (acc.type === 'facebook') {
       const pageId = (c.page || '').trim(), token = (c.token || '').trim();
+      if (!pageId || !token) return { ok: false, err: 'Missing Facebook Page ID or token. Remove and re-add this account in Accounts.' };
       const pt = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}?fields=access_token&access_token=${encodeURIComponent(token)}`)).json();
+      if (pt.error && !pt.access_token) return { ok: false, err: pt.error.message || 'Could not fetch Facebook Page token' };
       const pageToken = pt.access_token || token;
       let r;
       if (brandedBuffer) {
@@ -477,21 +486,37 @@ async function publishAccount(acc, text, imgUrl, brand, applyBrand, link = '', b
         fd.append('access_token', pageToken);
         r = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}/photos`, { method: 'POST', body: fd })).json();
       } else if (effectiveImgUrl) {
-        r = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}/photos`, { method: 'POST', body: new URLSearchParams({ url: effectiveImgUrl, caption: text, access_token: pageToken }) })).json();
+        r = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}/photos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ url: effectiveImgUrl, caption: text, access_token: pageToken }).toString(),
+        })).json();
       } else {
         const p = { message: text, access_token: pageToken };
         if (link) p.link = link;
-        r = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}/feed`, { method: 'POST', body: new URLSearchParams(p) })).json();
+        r = await (await fetchWithTimeout(`${g}${encodeURIComponent(pageId)}/feed`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(p).toString(),
+        })).json();
       }
       return { ok: Boolean(r.id || r.post_id), err: (r.id || r.post_id) ? '' : (r.error?.message || 'Facebook error') };
     }
     if (acc.type === 'instagram') {
       if (!effectiveImgUrl) return { ok: false, err: 'Instagram requires an image URL' };
       const igId = (c.ig || '').trim(), tok = (c.token || '').trim();
-      const m = await (await fetchWithTimeout(`${g}${encodeURIComponent(igId)}/media`, { method: 'POST', body: new URLSearchParams({ image_url: effectiveImgUrl, caption: text, access_token: tok }) })).json();
+      const m = await (await fetchWithTimeout(`${g}${encodeURIComponent(igId)}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ image_url: effectiveImgUrl, caption: text, access_token: tok }).toString(),
+      })).json();
       if (!m.id) return { ok: false, err: m.error?.message || 'IG media error' };
       await new Promise((res) => setTimeout(res, 2500));
-      const r = await (await fetchWithTimeout(`${g}${encodeURIComponent(igId)}/media_publish`, { method: 'POST', body: new URLSearchParams({ creation_id: m.id, access_token: tok }) })).json();
+      const r = await (await fetchWithTimeout(`${g}${encodeURIComponent(igId)}/media_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ creation_id: m.id, access_token: tok }).toString(),
+      })).json();
       return { ok: Boolean(r.id), err: r.id ? '' : (r.error?.message || 'IG publish error') };
     }
     if (acc.type === 'telegram') {
@@ -504,9 +529,17 @@ async function publishAccount(acc, text, imgUrl, brand, applyBrand, link = '', b
         fd.append('caption', strCut(text, 1024));
         r = await (await fetchWithTimeout(`${tg}sendPhoto`, { method: 'POST', body: fd })).json();
       } else if (effectiveImgUrl) {
-        r = await (await fetchWithTimeout(`${tg}sendPhoto`, { method: 'POST', body: new URLSearchParams({ chat_id: chat, photo: effectiveImgUrl, caption: strCut(text, 1024) }) })).json();
+        r = await (await fetchWithTimeout(`${tg}sendPhoto`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ chat_id: chat, photo: effectiveImgUrl, caption: strCut(text, 1024) }).toString(),
+        })).json();
       } else {
-        r = await (await fetchWithTimeout(`${tg}sendMessage`, { method: 'POST', body: new URLSearchParams({ chat_id: chat, text: strCut(text, 4096) }) })).json();
+        r = await (await fetchWithTimeout(`${tg}sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ chat_id: chat, text: strCut(text, 4096) }).toString(),
+        })).json();
       }
       return { ok: Boolean(r.ok), err: r.ok ? '' : (r.description || 'Telegram error') };
     }
@@ -812,7 +845,7 @@ app.post('/api/app', async (req, res) => {
     if (action === 'save_settings') { await rtdb().ref(`users/${uid}/profile`).update({ tz: body.tz || DEFAULT_TZ }); return res.json({ ok: true, msg: 'Timezone saved.' }); }
     if (action === 'clear_notifs') { await rtdb().ref(`users/${uid}/notifications`).remove(); return res.json({ ok: true, msg: 'Notifications cleared.' }); }
     if (action === 'gen_preview') {
-      const g = await genAi(Object.values(await loadCol(uid, 'gemini')), body.topic || '', body.lang || 'English', '60 to 110', true);
+      const g = await genAi(Object.values(await loadCol(uid, 'gemini')), body.topic || '', body.lang || 'English', '60 to 110', Boolean(body.tags !== false));
       if (g.ok && body.withImg) g.image_url = aiImageUrl(g.image_prompt);
       return res.json(g);
     }
@@ -827,7 +860,7 @@ app.post('/api/app', async (req, res) => {
   }
 });
 
-// ==================== FRONTEND HTML (WARM GOLD THEME + ORIGINAL SVG ICONS + JAVAGOAT IMAGE EDITOR) ====================
+// ==================== FRONTEND HTML ====================
 const HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -842,21 +875,21 @@ const HTML = `<!doctype html>
 body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100vh}
 a{color:inherit} code{background:#f3ecdc;padding:2px 6px;border-radius:6px;font-size:12px}
 
-/* Login (Original Warm Theme) */
+/* Login */
 .login-wrap{min-height:100vh;display:grid;place-items:center;background:#f6f1e7;padding:18px}
 .login-card{background:#fff;border-radius:24px;padding:34px;width:min(395px,100%);box-shadow:0 14px 36px rgba(43,37,24,.08);border:1px solid #ece3d0}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .logo{width:38px;height:38px;border-radius:12px;background:#1e1a12;color:#ffd23f;display:grid;place-items:center;font-weight:800;font-size:16px}
 .login-card h1{margin:0;font-size:26px}.login-card h1 u{text-decoration-color:#ffd23f;text-decoration-thickness:3px;text-underline-offset:4px}
 
-/* App Shell (Original Warm Theme) */
+/* Shell */
 .shell{display:none;min-height:100vh}.shell.on{display:flex}
 aside.jg-aside{width:236px;padding:16px 14px;background:#fffdf9;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;flex-shrink:0}
 .brand-row{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;text-decoration:none;cursor:pointer}
 .brand-badge{width:34px;height:34px;border-radius:10px;background:#1e1a12;color:var(--gold);display:grid;place-items:center;font-weight:800;font-size:14px}
 .brand-text{font-size:20px;font-weight:800}.brand-text u{text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:3px}
 .nav-list{flex:1;overflow-y:auto}
-.nav-item{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:500;margin-bottom:3px;border:1px solid transparent;cursor:pointer}
+.nav-item{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:500;margin-bottom:3px;border:1px solid transparent;cursor:pointer;transition:.15s}
 .nav-item:hover{background:#faf5ea}
 .nav-item.on{background:var(--gold-soft);border-color:#f2d265;font-weight:700}
 .nico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 2px 5px rgba(0,0,0,.1)}
@@ -871,20 +904,24 @@ aside.jg-aside{width:236px;padding:16px 14px;background:#fffdf9;border-right:1px
 .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
 main.jg-main{flex:1;padding:28px 32px;max-width:1180px;min-width:0}
 
-/* Cards, Buttons, Inputs (Original Warm Theme) */
+/* Professional Warm Theme Components */
 .top-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
 .page-head{display:flex;align-items:center;gap:14px}
-h1{margin:0;font-size:28px}.mu{color:var(--muted);font-size:14px}.lnk{color:#9a6b00;font-weight:600}
-.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border)}
+h1{margin:0;font-size:28px;letter-spacing:-.4px}.mu{color:var(--muted);font-size:14px}.lnk{color:#9a6b00;font-weight:600}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:var(--shadow);border:1px solid var(--border)}
 .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
-.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:22px}
-.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
-.grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:22px}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+.grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .stat-card{display:flex;align-items:center;gap:14px;padding:18px}
 .stat-ico{width:42px;height:42px;border-radius:12px;background:var(--gold-soft);border:1px solid #f4dc7a;display:grid;place-items:center;flex-shrink:0;color:#b77900;font-size:18px}
 .stat-num{font-size:28px;font-weight:800;line-height:1.1}.stat-lbl{font-size:12px;color:var(--muted);margin-top:2px}
-.action-card{display:flex;align-items:center;gap:14px;text-decoration:none;padding:16px 18px;cursor:pointer}
+.action-card{display:flex;align-items:center;gap:14px;text-decoration:none;padding:16px 18px;cursor:pointer;transition:.18s}
+.action-card:hover{transform:translateY(-2px);border-color:#e5c65c;box-shadow:0 12px 26px rgba(43,37,24,.09)}
 .action-card h3{margin:0 0 3px;font-size:15px}.action-card p{margin:0;font-size:12.5px;color:var(--muted)}
+.mode-card{cursor:pointer;transition:.2s;display:flex;flex-direction:column;gap:10px;position:relative}
+.mode-card:hover{transform:translateY(-3px);border-color:#e5c65c;box-shadow:0 14px 30px rgba(43,37,24,.1)}
+.mode-card .mode-cta{margin-top:auto;padding-top:10px;font-size:13px;font-weight:700;color:#9a6b00;display:flex;align-items:center;justify-content:space-between}
 .sec-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}.sec-head h2{margin:0;font-size:18px}
 .plat-card{position:relative;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .plat-card::after{content:'';position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pc,#ddd)}
@@ -892,15 +929,53 @@ h1{margin:0;font-size:28px}.mu{color:var(--muted);font-size:14px}.lnk{color:#9a6
 .plat-pill.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
 .plat-top{display:flex;align-items:flex-start;gap:14px;margin-top:6px}.plat-top h3{margin:0 0 4px;font-size:16px}.plat-top p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.4}
 .plat-foot{margin-top:auto;display:flex;justify-content:center;padding-top:4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--gold);color:#211b0f;border:0;border-radius:11px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--gold-d);text-decoration:none;font-family:inherit}
-.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}.btn.ghost{background:#f3ecdc;box-shadow:none}.btn.dark{background:#1e1a12;color:#ffd23f;box-shadow:none}.btn.block{width:100%}
-label.fl{display:block;font-size:12.5px;font-weight:700;color:#4f4635;margin:10px 0 5px}
-input[type=text],input[type=email],input[type=password],input[type=url],input[type=datetime-local],input[type=file],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid #e2d8c3;border-radius:11px;font:inherit;font-size:14px;background:#fffdf9;color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--gold);color:#211b0f;border:0;border-radius:11px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--gold-d);text-decoration:none;font-family:inherit;transition:.15s}
+.btn:hover{filter:brightness(1.03);transform:translateY(-1px)}.btn:active{transform:translateY(1px)}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}.btn.ghost{background:#f3ecdc;box-shadow:none}.btn.dark{background:#1e1a12;color:#ffd23f;box-shadow:none}.btn.block{width:100%}.btn.lg{padding:13px 22px;font-size:15px}
+
+/* Pro Form Styling */
+.form-sec-head{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid #f1eadb}
+.form-sec-num{width:26px;height:26px;border-radius:8px;background:var(--gold-soft);border:1px solid #f2d265;color:#8a5d00;font-size:12px;font-weight:800;display:grid;place-items:center;flex-shrink:0}
+.form-sec-head h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.1px}
+.form-sec-head span.sub{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
+label.fl{display:block;font-size:12.5px;font-weight:700;color:#4f4635;margin:12px 0 5px}
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=datetime-local],input[type=file],input[type=number],select,textarea{width:100%;padding:11px 13px;border:1.5px solid #e5dcc8;border-radius:12px;font:inherit;font-size:14px;background:#fffdf9;color:var(--text);transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#d9ae1c;background:#fff;box-shadow:0 0 0 3px rgba(255,210,63,.25)}
 .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* Toggle Switch Rows */
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border-radius:12px;background:#faf6ec;border:1px solid #efe7d6;margin:8px 0;cursor:pointer}
+.sw-row b{font-size:13.5px;display:block}.sw-row small{font-size:11.5px;color:var(--muted)}
+.jg-switch{position:relative;width:44px;height:24px;flex-shrink:0}
+.jg-switch input{opacity:0;width:0;height:0;position:absolute}
+.jg-slider{position:absolute;inset:0;background:#dcd2bc;border-radius:99px;transition:.2s}
+.jg-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.jg-switch input:checked + .jg-slider{background:#eab308}
+.jg-switch input:checked + .jg-slider::before{transform:translateX(20px)}
 .ck{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:13.5px;cursor:pointer}.ck input{margin-top:3px}
-.acc-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px;margin:8px 0 12px}
-.acc-pick{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;background:#fffdf9;cursor:pointer}
+
+/* Selectable Account & Category Pills */
+.acc-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:8px 0 4px}
+.acc-pick{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1.5px solid var(--border);border-radius:12px;background:#fffdf9;cursor:pointer;transition:.15s}
+.acc-pick:hover{border-color:#dfbe54}
+.acc-pick:has(input:checked){background:var(--gold-soft);border-color:#e0b422;box-shadow:0 2px 8px rgba(217,174,28,.16)}
 .acc-pick span.ap-meta{display:flex;flex-direction:column;min-width:0}.acc-pick b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-pick small{font-size:11px;color:var(--muted)}
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.cat-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1.5px solid var(--border);border-radius:99px;background:#fffdf9;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;user-select:none}
+.cat-chip:hover{border-color:#e0b422}
+.cat-chip:has(input:checked){background:var(--gold-soft);border-color:#d9ae1c;color:#4a3500;box-shadow:0 2px 6px rgba(217,174,28,.18)}
+.seg-group{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f4ede0;padding:4px;border-radius:12px}
+.seg-opt{text-align:center;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--muted);transition:.15s}
+.seg-opt input{display:none}
+.seg-opt:has(input:checked){background:#fff;color:var(--text);box-shadow:0 2px 6px rgba(43,37,24,.1)}
+.brand-style-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.bs-card{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;background:#fffdf9;cursor:pointer;transition:.15s;display:flex;align-items:flex-start;gap:8px}
+.bs-card input{margin-top:3px;accent-color:#d9ae1c}
+.bs-card:has(input:checked){background:var(--gold-soft);border-color:#d9ae1c}
+.bs-card b{font-size:12.5px;display:block}.bs-card small{font-size:11px;color:var(--muted)}
+.sched-summary{margin-top:12px;padding:10px 13px;border-radius:11px;background:#fff7d6;border:1px solid #f2d265;font-size:12.5px;font-weight:600;color:#574000;display:flex;align-items:center;gap:8px}
+
 .av-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .av-img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:1px solid var(--border);background:#f3ecdc}
 .av-bdg{position:absolute;right:-3px;bottom:-3px;border-radius:50%;background:#fff;padding:1px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -908,7 +983,8 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
 .alert.err{background:#fee2e2;border-color:#fca5a5;color:#991b1b}.alert.show{display:block}
 .steps{display:flex;flex-direction:column;gap:12px;margin:14px 0 18px}.step{display:flex;align-items:flex-start;gap:11px;font-size:13.5px;line-height:1.45}
 .step-num{width:24px;height:24px;border-radius:8px;background:var(--gold);font-weight:800;font-size:12px;display:grid;place-items:center;flex-shrink:0}
-.back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:12px;font-weight:600;cursor:pointer}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:14px;font-weight:700;cursor:pointer;padding:6px 12px;border-radius:99px;background:#fffdf9;border:1px solid var(--border)}
+.back-link:hover{background:var(--gold-soft);border-color:#f2d265;color:var(--text)}
 .tbl-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:top}
 th{font-size:12px;text-transform:uppercase;color:var(--muted)}
 .st-pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
@@ -918,12 +994,10 @@ th{font-size:12px;text-transform:uppercase;color:var(--muted)}
 .mode-tabs{display:inline-flex;background:#efe6d4;padding:4px;border-radius:12px;gap:4px}
 .mode-tab{padding:8px 16px;border-radius:9px;border:0;background:transparent;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--muted)}
 .mode-tab.on{background:#fff;color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.cat-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
-.cat-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:99px;background:#fffdf9;font-size:13px;font-weight:600;cursor:pointer}
-.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
 .news-item{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fffdf9;display:flex;flex-direction:column}
-.news-item img{width:100%;height:120px;object-fit:cover;background:#eee}
-.news-item-b{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}.news-item-b h4{margin:0;font-size:13px;line-height:1.35}
+.news-item img{width:100%;height:115px;object-fit:cover;background:#eee}
+.news-item-b{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}.news-item-b h4{margin:0;font-size:12.5px;line-height:1.35}
 .bulk-row{display:grid;grid-template-columns:130px 1fr 220px;gap:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fffdf9;margin-bottom:12px;align-items:start}
 .bulk-thumb{width:130px;height:130px;border-radius:11px;border:1px solid var(--border);background:#f3ecdc;overflow:hidden;display:grid;place-items:center}
 .bulk-thumb img{width:100%;height:100%;object-fit:cover}
@@ -986,8 +1060,8 @@ th{font-size:12px;text-transform:uppercase;color:var(--muted)}
 .gradient-preset{height:40px;border-radius:8px;cursor:pointer;border:2px solid transparent}.gradient-preset.active{border-color:#0F172A}
 .shape-btn{border:2px solid #E2E8F0;height:64px;border-radius:12px;background:#fff}
 
-@media(max-width:900px){.grid-2,.grid-2-eq{grid-template-columns:1fr}.bulk-row{grid-template-columns:1fr}}
-@media(max-width:740px){.shell.on{display:block}aside.jg-aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--border);padding:12px}.nav-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.nav-item{white-space:nowrap;margin-bottom:0}.side-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}.logout-btn{width:auto;padding:7px 12px}main.jg-main{padding:18px 14px}.row-2{grid-template-columns:1fr}.ie-sidebar{order:3;width:100%;height:66px;flex-direction:row;border-right:0;border-top:1px solid #E2E8F0;overflow-x:auto;padding:0 .5rem}.ie-main{flex-direction:column}.panel-drawer{position:fixed;bottom:66px;left:0;width:100%;max-height:48vh;z-index:600;border-radius:20px 20px 0 0}.close-panel-mobile{display:block}}
+@media(max-width:900px){.grid-2,.grid-2-eq,.brand-style-grid{grid-template-columns:1fr}.bulk-row{grid-template-columns:1fr}}
+@media(max-width:740px){.shell.on{display:block}aside.jg-aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--border);padding:12px}.nav-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.nav-item{white-space:nowrap;margin-bottom:0}.side-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}.logout-btn{width:auto;padding:7px 12px}main.jg-main{padding:18px 14px}.row-2,.row-3{grid-template-columns:1fr}.ie-sidebar{order:3;width:100%;height:66px;flex-direction:row;border-right:0;border-top:1px solid #E2E8F0;overflow-x:auto;padding:0 .5rem}.ie-main{flex-direction:column}.panel-drawer{position:fixed;bottom:66px;left:0;width:100%;max-height:48vh;z-index:600;border-radius:20px 20px 0 0}.close-panel-mobile{display:block}}
 </style>
 </head>
 <body>
@@ -1229,7 +1303,11 @@ function accAvatar(a, size) {
   return '<span class="av-wrap" style="width:'+size+'px;height:'+size+'px">' + platformSvg(type, size) + '</span>';
 }
 
-let APP = null, CUR_PAGE = 'home', BULK_ROWS = [], LAST_NEWS = [], SINGLE_IMG_URL = '';
+function swToggle(id, title, sub, checked, onChangeJs) {
+  return '<label class="sw-row"><div><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="jg-switch"><input type="checkbox" id="' + id + '" ' + (checked ? 'checked' : '') + (onChangeJs ? ' onchange="' + onChangeJs + '"' : '') + '><span class="jg-slider"></span></span></label>';
+}
+
+let APP = null, CUR_PAGE = 'home', AUTO_KIND = '', BULK_ROWS = [], LAST_NEWS = [], SINGLE_IMG_URL = '';
 
 const NAV_ITEMS = [
   { id:'home', label:'Home' },
@@ -1298,9 +1376,20 @@ async function refreshApp() {
 function goPage(p) {
   if (p === 'editor') { openImageEditor(null); return; }
   CUR_PAGE = p;
+  if (p === 'auto') AUTO_KIND = '';
   document.getElementById('globalAlert').className = 'alert';
   renderNav();
   renderPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openAutoPage(kind) {
+  CUR_PAGE = 'auto';
+  AUTO_KIND = kind;
+  document.getElementById('globalAlert').className = 'alert';
+  renderNav();
+  renderPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderNav() {
@@ -1320,6 +1409,142 @@ function accCheckboxesHtml(prefix) {
     var id = pair[0], a = pair[1];
     return '<label class="acc-pick"><input type="checkbox" name="' + prefix + '[]" value="' + esc(id) + '">' + accAvatar(a, 28) + '<span class="ap-meta"><b>' + esc(a.name) + '</b><small>' + esc((PLATFORMS[a.type] && PLATFORMS[a.type].short) || a.type) + '</small></span></label>';
   }).join('') + '</div>';
+}
+
+function renderAutoDedicatedPage(kind) {
+  var title = kind === 'news' ? 'Current News + Branding' : (kind === 'rss' ? 'Share from my website' : 'AI writes for me');
+  var sub = kind === 'news'
+    ? 'Automatically fetches trending articles with photos across your chosen categories, edits them with your branding card, and posts 24/7.'
+    : (kind === 'rss'
+      ? 'Monitors your blog or website RSS/Atom feed and shares every new article with optional Gemini AI rewrite and image branding.'
+      : 'Gemini writes fresh, original posts on your topic with fitting AI photos and your branding bars around the clock.');
+  var ico = kind === 'news' ? 'news' : (kind === 'rss' ? 'website' : 'auto');
+
+  var catChips = Object.entries(APP.categories).map(function(e){
+    return '<label class="cat-chip"><input type="checkbox" name="jCats[]" value="' + esc(e[0]) + '" ' + (['world','sports','ai','tech'].indexOf(e[0])>=0?'checked':'') + '> ' + esc(e[1].label) + '</label>';
+  }).join('');
+
+  var styleMeta = {
+    news_card: 'Category badge, dark scrim & cover headline',
+    classic: 'Top account bar & bottom CTA bar',
+    frame: 'Full color border frame + top/bottom bars',
+    minimal_pill: 'Floating pill badges + bottom CTA bar'
+  };
+  var brandCards = Object.entries(APP.brandStyles).map(function(e) {
+    var k = e[0], checked = (kind === 'news' && k === 'news_card') || (kind !== 'news' && (APP.branding.style || 'news_card') === k);
+    return '<label class="bs-card"><input type="radio" name="jBrandStyle" value="' + esc(k) + '" ' + (checked ? 'checked' : '') + '><div><b>' + esc(k.replace('_',' ').toUpperCase()) + '</b><small>' + esc(styleMeta[k] || e[1]) + '</small></div></label>';
+  }).join('') + '<label class="bs-card"><input type="radio" name="jBrandStyle" value="none"><div><b>NO BRANDING</b><small>Post raw image without overlay</small></div></label>';
+
+  var hourOpts = function(defVal, maxH) {
+    var out = '';
+    for (var h = (maxH === 24 ? 1 : 0); h <= maxH; h++) {
+      var lbl = (h < 10 ? '0' + h : h) + ':00';
+      out += '<option value="' + h + '" ' + (h === defVal ? 'selected' : '') + '>' + lbl + '</option>';
+    }
+    return out;
+  };
+
+  var sourceBlock = '';
+  if (kind === 'news') {
+    sourceBlock = '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><label class="fl" style="margin:0">News Categories (auto-rotates)</label><div style="display:flex;gap:8px;font-size:12px"><a href="javascript:toggleAllCats(true)" class="lnk">All</a> · <a href="javascript:toggleAllCats(false)" class="lnk">Clear</a></div></div>'
+      + '<div class="cat-chips">' + catChips + '</div>'
+      + '<label class="fl">Custom Search Keywords (optional)</label>'
+      + '<div style="display:flex;gap:8px"><input type="text" id="jQuery" placeholder="e.g. Champions League, OpenAI, Crypto..."><button type="button" class="btn ghost" onclick="previewAutoNewsPage()">Preview News</button></div>'
+      + '<div id="autoNewsPrevBox" class="news-grid"></div>'
+      + '<div style="margin-top:10px">'
+      + swToggle('jUseAi', 'Rewrite with Gemini AI & create cover headline', 'Turns raw headlines into engaging posts + sharp image text', true)
+      + swToggle('jIncLink', 'Include source article link', 'Appends the original article URL at the bottom', true)
+      + '</div>';
+  } else if (kind === 'rss') {
+    sourceBlock = '<label class="fl">Website RSS / Atom Feed URL</label>'
+      + '<div style="display:flex;gap:8px"><input type="url" id="jRssUrl" placeholder="https://yourblog.com/feed"><button type="button" class="btn ghost" onclick="testAutoRssPage()">Test Feed</button></div>'
+      + '<div id="autoRssPrevBox" class="mu" style="font-size:12.5px;margin-top:8px"></div>'
+      + '<div style="margin-top:10px">'
+      + swToggle('jUseAi', 'Rewrite summary with Gemini AI', 'Creates a fresh social caption for every new article', true)
+      + '</div>';
+  } else {
+    sourceBlock = '<label class="fl">What should Gemini write about?</label>'
+      + '<textarea id="jTopic" rows="4" placeholder="Describe your niche, audience, and style (e.g. Daily practical tips on AI productivity and coding for creators)..."></textarea>'
+      + '<div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="btn sm ghost" onclick="previewAutoAiPage()">Preview Sample Post</button></div>'
+      + '<div id="autoAiPrevBox" class="mu" style="font-size:12.5px;margin-top:8px"></div>';
+  }
+
+  return '<a class="back-link" onclick="goPage(\\'auto\\')">&larr; Back to Auto post</a>'
+    + '<div class="top-bar"><div class="page-head">' + navSvg(ico) + '<div><h1>' + title + '</h1><div class="mu" style="max-width:680px;margin-top:3px">' + sub + '</div></div></div></div>'
+    + '<div class="grid-2">'
+    + '<div style="display:flex;flex-direction:column;gap:18px">'
+    + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">01</span><h3>Content &amp; Source</h3><span class="sub">What gets posted</span></div>'
+    + '<div class="row-2"><div><label class="fl" style="margin-top:0">Automation Name</label><input type="text" id="jName" value="' + (kind==='news'?'24/7 Multi-Category News':(kind==='rss'?'Website RSS Feed':'AI Daily Creator')) + '"></div><div><label class="fl" style="margin-top:0">Post Language</label><input type="text" id="jLang" value="English"></div></div>'
+    + sourceBlock
+    + '<label class="fl">Caption Length</label><div class="seg-group">'
+    + '<label class="seg-opt"><input type="radio" name="jLen" value="30 to 60">Short (30–60w)</label>'
+    + '<label class="seg-opt"><input type="radio" name="jLen" value="60 to 110" checked>Medium (60–110w)</label>'
+    + '<label class="seg-opt"><input type="radio" name="jLen" value="120 to 180">Long (120–180w)</label>'
+    + '</div>'
+    + '<div class="row-2" style="margin-top:4px"><div><label class="fl">Text Before Link</label><input type="text" id="jPre" value="Read more:"></div><div><label class="fl">Extra Link (optional)</label><input type="url" id="jExtraLink" placeholder="https://..."></div></div>'
+    + '</div>'
+    + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">02</span><h3>Image &amp; Auto-Branding Studio</h3><span class="sub">Applied automatically</span></div>'
+    + '<label class="fl" style="margin-top:0">Image Branding Layout</label>'
+    + '<div class="brand-style-grid">' + brandCards + '</div>'
+    + '<div style="margin-top:10px">'
+    + swToggle('jPic', 'Include photo on every post', 'Uses news/RSS photo or generates a matching AI photo', true)
+    + swToggle('jTags', 'Include 2–3 relevant hashtags', 'Automatically appended by Gemini AI', true)
+    + '</div></div></div>'
+    + '<div style="display:flex;flex-direction:column;gap:18px">'
+    + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">03</span><h3>Target Accounts</h3><span class="sub">Post destinations</span></div>'
+    + accCheckboxesHtml('jacc')
+    + '</div>'
+    + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">04</span><h3>24/7 Schedule &amp; Cadence</h3><span class="sub">' + esc(APP.tz) + '</span></div>'
+    + '<div class="row-2">'
+    + '<div><label class="fl" style="margin-top:0">Max Posts / Day</label><select id="jPerDay" onchange="updSchedSummary()">' + [1,2,3,4,5,6,8,10].map(function(n){ return '<option value="'+n+'" '+(n===4?'selected':'')+'>'+n+' post'+(n>1?'s':'')+'/day</option>'; }).join('') + '</select></div>'
+    + '<div><label class="fl" style="margin-top:0">Minimum Gap</label><select id="jGap" onchange="updSchedSummary()">' + [1,2,3,4,6,8,12].map(function(n){ return '<option value="'+n+'" '+(n===3?'selected':'')+'>Every '+n+' hour'+(n>1?'s':'')+'</option>'; }).join('') + '</select></div>'
+    + '<div><label class="fl">Active From</label><select id="jFrom" onchange="updSchedSummary()">' + hourOpts(7, 23) + '</select></div>'
+    + '<div><label class="fl">Active Until</label><select id="jTo" onchange="updSchedSummary()">' + hourOpts(23, 24) + '</select></div>'
+    + '</div>'
+    + '<div class="sched-summary" id="schedSummaryPill">&#9889; Posts up to 4 times/day, every 3h between 07:00 and 23:00</div>'
+    + '<button class="btn lg block" style="margin-top:16px" onclick="createJob(\\'' + kind + '\\')">&#9889; Start 24/7 Auto Post</button>'
+    + '</div></div></div>';
+}
+
+function toggleAllCats(on) {
+  document.querySelectorAll('input[name="jCats[]"]').forEach(function(el){ el.checked = on; });
+}
+
+function updSchedSummary() {
+  var el = document.getElementById('schedSummaryPill');
+  if (!el) return;
+  var pd = document.getElementById('jPerDay').value;
+  var gp = document.getElementById('jGap').value;
+  var fr = String(document.getElementById('jFrom').value).padStart(2, '0') + ':00';
+  var to = String(document.getElementById('jTo').value).padStart(2, '0') + ':00';
+  el.innerHTML = '&#9889; Posts up to ' + pd + ' times/day, every ' + gp + 'h between ' + fr + ' and ' + to;
+}
+
+async function previewAutoNewsPage() {
+  var cats = Array.from(document.querySelectorAll('input[name="jCats[]"]:checked')).map(function(x){ return x.value; });
+  var cat = cats[0] || 'world', q = document.getElementById('jQuery').value.trim(), box = document.getElementById('autoNewsPrevBox');
+  box.innerHTML = '<div class="mu" style="padding:8px">Searching live news...</div>';
+  var r = await apiCall('search_news', { cat: cat, q: q });
+  if (!r.ok || !r.items || !r.items.length) { box.innerHTML = '<div class="mu">No news found right now.</div>'; return; }
+  box.innerHTML = r.items.slice(0, 4).map(function(it){
+    return '<div class="news-item">' + (it.img ? '<img src="' + esc(it.img) + '" onerror="this.style.display=\\'none\\'">' : '') + '<div class="news-item-b"><span class="st-pill st-ok" style="align-self:flex-start">' + esc(it.category || cat) + '</span><h4>' + esc(it.title) + '</h4></div></div>';
+  }).join('');
+}
+
+async function testAutoRssPage() {
+  var url = document.getElementById('jRssUrl').value.trim(), box = document.getElementById('autoRssPrevBox');
+  if (!url) return;
+  box.textContent = 'Checking feed...';
+  var r = await apiCall('test_rss', { url: url });
+  box.innerHTML = r.ok ? ('<b>Found ' + r.items.length + ' articles:</b> ' + r.items.map(function(i){ return esc(i.title); }).join(' · ')) : '<span style="color:#b91c1c">Could not parse RSS feed.</span>';
+}
+
+async function previewAutoAiPage() {
+  var topic = document.getElementById('jTopic').value.trim(), lang = document.getElementById('jLang').value.trim() || 'English', box = document.getElementById('autoAiPrevBox');
+  if (!topic) { box.textContent = 'Enter a topic above first.'; return; }
+  box.textContent = 'Generating sample with Gemini...';
+  var r = await apiCall('gen_preview', { topic: topic, lang: lang, withImg: false, tags: document.getElementById('jTags').checked });
+  box.innerHTML = r.ok ? ('<div style="background:#faf6ec;padding:12px;border-radius:10px;border:1px solid var(--border)"><b>Sample (' + esc(r.model) + '):</b><br>' + esc(r.caption).replace(/\\n/g, '<br>') + '</div>') : ('<span style="color:#b91c1c">' + esc(r.err) + '</span>');
 }
 
 function renderPage() {
@@ -1349,8 +1574,8 @@ function renderPage() {
       + '<div class="grid-4">'
       + '<div class="card action-card" onclick="goPage(\\'new\\')">' + navSvg('new') + '<div><h3>New post</h3><p>Image Editor, URL or AI draft</p></div></div>'
       + '<div class="card action-card" onclick="goPage(\\'new\\');setTimeout(function(){switchNewTab(\\'bulk\\');},30)">' + navSvg('posts') + '<div><h3>Bulk Schedule (10)</h3><p>Upload & schedule up to 10 posts</p></div></div>'
-      + '<div class="card action-card" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'news\\');},30)">' + navSvg('news') + '<div><h3>Auto News + Brand</h3><p>Sports, World, Health, AI, Coding</p></div></div>'
-      + '<div class="card action-card" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'ai\\');},30)">' + navSvg('auto') + '<div><h3>AI writes for me</h3><p>Fresh branded posts 24/7</p></div></div>'
+      + '<div class="card action-card" onclick="openAutoPage(\\'news\\')">' + navSvg('news') + '<div><h3>Auto News + Brand</h3><p>Sports, World, Health, AI, Coding</p></div></div>'
+      + '<div class="card action-card" onclick="openAutoPage(\\'ai\\')">' + navSvg('auto') + '<div><h3>AI writes for me</h3><p>Fresh branded posts 24/7</p></div></div>'
       + '</div>'
       + '<div class="sec-head"><h2>Your social accounts</h2><a href="javascript:goPage(\\'accounts\\')" class="lnk" style="font-size:13.5px;text-decoration:none">See all &rarr;</a></div>'
       + '<div class="grid-3">' + platHtml + '</div>';
@@ -1362,52 +1587,62 @@ function renderPage() {
     var catOpts = Object.entries(APP.categories).map(function(e){ return '<option value="' + esc(e[0]) + '">' + esc(e[1].label) + '</option>'; }).join('');
     root.innerHTML = '<div class="top-bar"><div><h1>New post</h1><div class="mu">Design in the Image Editor, import live news, or bulk-schedule up to 10 posts.</div></div>'
       + '<div class="mode-tabs"><button class="mode-tab on" id="tabSingle" onclick="switchNewTab(\\'single\\')">Single Post</button><button class="mode-tab" id="tabBulk" onclick="switchNewTab(\\'bulk\\')">Bulk Schedule (up to 10)</button></div></div>'
-      + '<div id="singleWrap" class="card"><div class="grid-2-eq"><div>'
-      + '<label class="fl">Post text</label><textarea id="postTxt" rows="5" placeholder="Write your post text..." oninput="document.getElementById(\\'cc\\').textContent=this.value.length+\\' chars\\'"></textarea><div class="mu" style="font-size:11.5px;text-align:right;margin-top:3px" id="cc">0 chars</div>'
-      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:8px"><b style="font-size:12px;color:var(--muted)">AI ASSISTANT (OPTIONAL)</b><div class="row-2" style="margin-top:6px"><input type="text" id="aiTopic" placeholder="Topic"><input type="text" id="aiLang" value="English"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><label class="ck" style="margin:0"><input type="checkbox" id="aiWithImg" checked> Generate AI image</label><button class="btn sm" onclick="genSingleAi()">Generate with AI</button></div><div id="aiStat" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
-      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px;color:var(--muted)">PHOTO & IMAGE EDITOR</b><button class="btn sm dark" onclick="openEditorForSingle()">&#127912; Open Image Editor</button></div>'
-      + '<label class="fl">Upload Photo</label><input type="file" id="singleFile" accept="image/*" onchange="uploadSingleFile(this)">'
-      + '<label class="fl">Or Picture URL</label><input type="url" id="singleImgUrl" value="' + esc(SINGLE_IMG_URL) + '" placeholder="https://..." oninput="SINGLE_IMG_URL=this.value;updateSinglePreview()">'
-      + '<div id="singlePrevBox" style="display:' + (SINGLE_IMG_URL ? 'block' : 'none') + ';margin-top:10px"><img id="singlePrevImg" src="' + esc(SINGLE_IMG_URL) + '" style="max-width:100%;max-height:200px;border-radius:10px;border:1px solid var(--border)"><div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm" onclick="openEditorForSingle()">Edit in Image Editor</button><button class="btn sm ghost" onclick="SINGLE_IMG_URL=\\'\\';document.getElementById(\\'singleImgUrl\\').value=\\'\\';updateSinglePreview()">Remove</button></div></div>'
-      + '<label class="ck" style="margin-top:10px"><input type="checkbox" id="singleBrandCk" ' + (brand.onManual ? 'checked' : '') + '> Apply Branding bar on publish</label></div></div>'
-      + '<div><label class="fl">Post to</label>' + accCheckboxesHtml('sacc')
-      + '<label class="fl">When to publish</label><select id="singleWhen" onchange="document.getElementById(\\'schedBox\\').style.display=this.value===\\'later\\'?\\'block\\':\\'none\\'"><option value="now">Post immediately</option><option value="later">Schedule for later (24/7 Cloud)</option></select>'
-      + '<div id="schedBox" style="display:none;margin-top:8px"><label class="fl">Schedule date & time</label><input type="datetime-local" id="singleSchedAt" value="' + dt1h + '"></div>'
-      + '<button class="btn block" style="margin-top:16px" onclick="submitSinglePost()">Publish / Schedule Post</button>'
-      + '<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px"><b style="font-size:12px;color:var(--muted)">IMPORT LIVE NEWS INTO POST & IMAGE EDITOR</b><div style="display:flex;gap:6px;margin-top:8px"><select id="sNewsCat" style="flex:1">' + catOpts + '</select><input type="text" id="sNewsQ" placeholder="Keyword" style="flex:1"><button class="btn sm" onclick="searchNewsSingle()">Search</button></div><div id="sNewsRes" class="news-grid"></div></div></div></div></div>'
-      + '<div id="bulkWrap" class="card" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px"><div><h3 style="margin:0">Bulk Upload & Schedule (Up to 10 Posts)</h3><div class="mu" style="font-size:13px">Runs 24/7 on Vercel even when browser tabs are closed.</div></div><div style="display:flex;gap:8px"><label class="btn sm" style="cursor:pointer">&#128247; Upload up to 10 Photos<input type="file" multiple accept="image/*" style="display:none" onchange="handleBulkFiles(this)"></label><button class="btn sm ghost" onclick="addBulkRow()">+ Add Empty Post</button></div></div>'
+      + '<div id="singleWrap"><div class="grid-2">'
+      + '<div style="display:flex;flex-direction:column;gap:18px">'
+      + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">01</span><h3>Post Caption &amp; AI Draft</h3><span class="sub" id="cc">0 chars</span></div>'
+      + '<textarea id="postTxt" rows="5" placeholder="Write your engaging post text..." oninput="document.getElementById(\\'cc\\').textContent=this.value.length+\\' chars\\'"></textarea>'
+      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px"><b style="font-size:11.5px;color:var(--muted);letter-spacing:.4px">AI WRITING ASSISTANT</b><div class="row-2" style="margin-top:8px"><input type="text" id="aiTopic" placeholder="Topic (e.g. Morning mindset)"><input type="text" id="aiLang" value="English" placeholder="Language"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><label class="ck" style="margin:0"><input type="checkbox" id="aiWithImg" checked> Also generate AI image</label><button class="btn sm" onclick="genSingleAi()">&#10024; Generate with AI</button></div><div id="aiStat" class="mu" style="font-size:12px;margin-top:6px"></div></div></div>'
+      + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">02</span><h3>Photo &amp; Image Editor</h3><button class="btn sm dark" style="margin-left:auto" onclick="openEditorForSingle()">&#127912; Open Image Editor</button></div>'
+      + '<div class="row-2"><div><label class="fl" style="margin-top:0">Upload Photo</label><input type="file" id="singleFile" accept="image/*" onchange="uploadSingleFile(this)"></div><div><label class="fl" style="margin-top:0">Or Picture URL</label><input type="url" id="singleImgUrl" value="' + esc(SINGLE_IMG_URL) + '" placeholder="https://..." oninput="SINGLE_IMG_URL=this.value;updateSinglePreview()"></div></div>'
+      + '<div id="singlePrevBox" style="display:' + (SINGLE_IMG_URL ? 'block' : 'none') + ';margin-top:12px"><img id="singlePrevImg" src="' + esc(SINGLE_IMG_URL) + '" style="max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--border);display:block"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" onclick="openEditorForSingle()">&#9998; Edit in Image Editor</button><button class="btn sm ghost" onclick="SINGLE_IMG_URL=\\'\\';document.getElementById(\\'singleImgUrl\\').value=\\'\\';updateSinglePreview()">Remove</button></div></div>'
+      + '<div style="margin-top:10px">' + swToggle('singleBrandCk', 'Apply Branding bar on publish', 'Adds your account header & CTA footer bar automatically', Boolean(brand.onManual)) + '</div></div></div>'
+      + '<div style="display:flex;flex-direction:column;gap:18px">'
+      + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">03</span><h3>Publish &amp; Schedule</h3><span class="sub">' + esc(APP.tz) + '</span></div>'
+      + '<label class="fl" style="margin-top:0">Post to Accounts</label>' + accCheckboxesHtml('sacc')
+      + '<label class="fl">When to Publish</label><select id="singleWhen" onchange="document.getElementById(\\'schedBox\\').style.display=this.value===\\'later\\'?\\'block\\':\\'none\\'"><option value="now">Post immediately</option><option value="later">Schedule for later (24/7 Cloud)</option></select>'
+      + '<div id="schedBox" style="display:none;margin-top:8px"><label class="fl">Schedule Date &amp; Time</label><input type="datetime-local" id="singleSchedAt" value="' + dt1h + '"></div>'
+      + '<button class="btn lg block" style="margin-top:16px" onclick="submitSinglePost()">&#128640; Publish / Schedule Post</button></div>'
+      + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">04</span><h3>Import Live News</h3><span class="sub">Search &amp; edit</span></div>'
+      + '<div style="display:flex;gap:6px"><select id="sNewsCat" style="flex:1">' + catOpts + '</select><input type="text" id="sNewsQ" placeholder="Keyword" style="flex:1"><button class="btn sm" onclick="searchNewsSingle()">Search</button></div><div id="sNewsRes" class="news-grid"></div></div></div></div></div>'
+      + '<div id="bulkWrap" class="card" style="display:none"><div class="form-sec-head"><span class="form-sec-num">10</span><h3>Bulk Upload &amp; Schedule (Up to 10 Posts)</h3><div style="margin-left:auto;display:flex;gap:8px"><label class="btn sm" style="cursor:pointer">&#128247; Upload up to 10 Photos<input type="file" multiple accept="image/*" style="display:none" onchange="handleBulkFiles(this)"></label><button class="btn sm ghost" onclick="addBulkRow()">+ Add Empty Post</button></div></div>'
       + '<label class="fl">Post all scheduled posts to</label>' + accCheckboxesHtml('bacc')
-      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0"><b style="font-size:12px;color:var(--muted)">AUTO-STAGGER SCHEDULE & AI CAPTION TOOLS</b><div class="grid-4" style="margin:8px 0 0;gap:10px"><div><label class="fl" style="margin-top:0">Start date & time</label><input type="datetime-local" id="bulkStartAt" value="' + dt1h + '"></div><div><label class="fl" style="margin-top:0">Gap</label><select id="bulkGapHrs"><option value="1">1 hr</option><option value="2">2 hrs</option><option value="4" selected>4 hrs</option><option value="8">8 hrs</option><option value="24">24 hrs</option></select></div><div><label class="fl" style="margin-top:0">AI Topic</label><input type="text" id="bulkAiTheme" placeholder="e.g. Tech & Productivity"></div><div style="display:flex;align-items:flex-end;gap:6px"><button class="btn sm" onclick="applyBulkStagger()">Auto-Set Times</button><button class="btn sm dark" onclick="bulkAiFill()">AI Fill</button></div></div><div id="bulkStatus" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
-      + '<div id="bulkRows"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="mu" id="bulkCountLbl">0 of 10 posts</span><button class="btn" onclick="submitBulk()">&#128197; Schedule All Posts (24/7)</button></div></div>';
+      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:14px;padding:14px;margin:14px 0"><b style="font-size:12px;color:var(--muted)">AUTO-STAGGER SCHEDULE &amp; AI CAPTION TOOLS</b><div class="grid-4" style="margin:8px 0 0;gap:10px"><div><label class="fl" style="margin-top:0">Start date & time</label><input type="datetime-local" id="bulkStartAt" value="' + dt1h + '"></div><div><label class="fl" style="margin-top:0">Gap</label><select id="bulkGapHrs"><option value="1">1 hr</option><option value="2">2 hrs</option><option value="4" selected>4 hrs</option><option value="8">8 hrs</option><option value="24">24 hrs</option></select></div><div><label class="fl" style="margin-top:0">AI Topic</label><input type="text" id="bulkAiTheme" placeholder="e.g. Tech & Productivity"></div><div style="display:flex;align-items:flex-end;gap:6px"><button class="btn sm" onclick="applyBulkStagger()">Auto-Set Times</button><button class="btn sm dark" onclick="bulkAiFill()">AI Fill</button></div></div><div id="bulkStatus" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
+      + '<div id="bulkRows"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="mu" id="bulkCountLbl">0 of 10 posts</span><button class="btn lg" onclick="submitBulk()">&#128197; Schedule All Posts (24/7)</button></div></div>';
     renderBulkRows();
     return;
   }
 
   if (CUR_PAGE === 'auto') {
+    if (AUTO_KIND === 'news' || AUTO_KIND === 'ai' || AUTO_KIND === 'rss') {
+      root.innerHTML = renderAutoDedicatedPage(AUTO_KIND);
+      return;
+    }
+
     var jHtml = Object.entries(jobs).length ? Object.entries(jobs).map(function(pair) {
       var jid = pair[0], j = pair[1];
-      return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><b>' + esc(j.name || 'Auto post') + '</b> <span class="st-pill st-wait">' + esc(j.kind || 'ai') + '</span> <span class="st-pill ' + (j.active ? 'st-ok' : 'st-wait') + '">' + (j.active ? '24/7 Active' : 'Paused') + '</span><div class="mu" style="font-size:12.5px;margin-top:3px">' + (j.perDay || 3) + '/day · every ' + (j.gap || 4) + 'h · ' + String(j.from ?? 8).padStart(2, '0') + ':00–' + String(j.to ?? 22).padStart(2, '0') + ':00</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(jid) + '\\')">Run now</button><button class="btn sm ghost" onclick="jobToggle(\\'' + esc(jid) + '\\',' + (!j.active) + ')">' + (j.active ? 'Pause' : 'Resume') + '</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(jid) + '\\')">Remove</button></div></div>';
-    }).join('') : '<div class="card empty-box"><div class="empty-ico">&#9889;</div><h3 style="margin:0 0 6px">No auto posts yet</h3></div>';
+      return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><b>' + esc(j.name || 'Auto post') + '</b> <span class="st-pill st-wait">' + esc((j.kind || 'ai').toUpperCase()) + '</span> <span class="st-pill ' + (j.active ? 'st-ok' : 'st-wait') + '">' + (j.active ? '24/7 Active' : 'Paused') + '</span><div class="mu" style="font-size:12.5px;margin-top:4px">' + (j.perDay || 3) + '/day · every ' + (j.gap || 4) + 'h · ' + String(j.from ?? 8).padStart(2, '0') + ':00–' + String(j.to ?? 22).padStart(2, '0') + ':00' + (j.brandStyle && j.brandStyle !== 'none' ? ' · Style: ' + esc(j.brandStyle) : '') + '</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(jid) + '\\')">Run now</button><button class="btn sm ghost" onclick="jobToggle(\\'' + esc(jid) + '\\',' + (!j.active) + ')">' + (j.active ? 'Pause' : 'Resume') + '</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(jid) + '\\')">Remove</button></div></div>';
+    }).join('') : '<div class="card empty-box"><div class="empty-ico">&#9889;</div><h3 style="margin:0 0 6px">No auto posts yet</h3><p class="mu" style="margin:0">Click one of the 3 automation modes above to set up your first 24/7 pipeline.</p></div>';
 
-    root.innerHTML = '<div class="top-bar"><div><h1>Auto post</h1><div class="mu">Runs 24/7 automatically with branding applied even when tabs are closed.</div></div></div>'
-      + '<div class="grid-3" style="margin-bottom:22px">'
-      + '<div class="card action-card" onclick="openAutoForm(\\'news\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('news') + '</div><h2 style="margin:0 0 6px;font-size:18px">Current News + Branding</h2><p class="mu" style="margin:0">Searches Sports, World, Health, Education, Business, AI, Coding & auto-brands images.</p></div>'
-      + '<div class="card action-card" onclick="openAutoForm(\\'ai\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('auto') + '</div><h2 style="margin:0 0 6px;font-size:18px">AI writes for me</h2><p class="mu" style="margin:0">Gemini writes original posts with AI images + branding.</p></div>'
-      + '<div class="card action-card" onclick="openAutoForm(\\'rss\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('website') + '</div><h2 style="margin:0 0 6px;font-size:18px">Share from my website</h2><p class="mu" style="margin:0">Auto-shares new RSS articles with branding.</p></div></div>'
-      + '<div id="autoFormBox"></div><div class="sec-head"><h2>Your 24/7 auto posts</h2></div>' + jHtml;
+    root.innerHTML = '<div class="top-bar"><div><h1>Auto post</h1><div class="mu">Choose an automation mode to open its configuration studio.</div></div></div>'
+      + '<div class="grid-3" style="margin-bottom:26px">'
+      + '<div class="card mode-card" onclick="openAutoPage(\\'news\\')"><div>' + navSvg('news') + '</div><h2 style="margin:4px 0 0;font-size:19px">Current News + Branding</h2><p class="mu" style="margin:0;line-height:1.5">Searches Sports, World, Health, Education, Business, AI &amp; Coding with images, edits with your branding card, and posts 24/7.</p><div class="mode-cta"><span>Configure News Auto-Poster</span><span>&rarr;</span></div></div>'
+      + '<div class="card mode-card" onclick="openAutoPage(\\'ai\\')"><div>' + navSvg('auto') + '</div><h2 style="margin:4px 0 0;font-size:19px">AI writes for me</h2><p class="mu" style="margin:0;line-height:1.5">Gemini writes fresh posts on your topic around the clock with matching AI photos and automatic branding.</p><div class="mode-cta"><span>Configure AI Auto-Poster</span><span>&rarr;</span></div></div>'
+      + '<div class="card mode-card" onclick="openAutoPage(\\'rss\\')"><div>' + navSvg('website') + '</div><h2 style="margin:4px 0 0;font-size:19px">Share from my website</h2><p class="mu" style="margin:0;line-height:1.5">Monitors your WordPress, Blogger, or custom RSS/Atom feed and automatically shares new articles with branding.</p><div class="mode-cta"><span>Configure Website RSS</span><span>&rarr;</span></div></div>'
+      + '</div>'
+      + '<div class="sec-head"><h2>Your 24/7 auto posts</h2></div>' + jHtml;
     return;
   }
 
   if (CUR_PAGE === 'website') {
     var rss = Object.entries(jobs).filter(function(p){ return p[1].kind === 'rss'; });
-    root.innerHTML = '<div class="top-bar"><div><h1>My website</h1><div class="mu">Share new articles from WordPress, Blogger, or RSS.</div></div><button class="btn" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'rss\\');},30)">+ Add website feed</button></div>'
-      + (rss.length ? rss.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].name) + '</b><div class="mu" style="font-size:12.5px">' + esc(p[1].rssUrl) + '</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(p[0]) + '\\')">Check now</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(p[0]) + '\\')">Remove</button></div></div>'; }).join('') : '<div class="card empty-box"><div class="empty-ico">' + navSvg('website') + '</div><h3 style="margin:0">No feeds added</h3></div>');
+    root.innerHTML = '<div class="top-bar"><div><h1>My website</h1><div class="mu">Share new articles from WordPress, Blogger, or RSS.</div></div><button class="btn" onclick="openAutoPage(\\'rss\\')">+ Add website feed</button></div>'
+      + (rss.length ? rss.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].name) + '</b><div class="mu" style="font-size:12.5px">' + esc(p[1].rssUrl) + '</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(p[0]) + '\\')">Check now</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(p[0]) + '\\')">Remove</button></div></div>'; }).join('') : '<div class="card empty-box"><div class="empty-ico">' + navSvg('website') + '</div><h3 style="margin:0">No feeds added</h3><button class="btn" style="margin-top:12px" onclick="openAutoPage(\\'rss\\')">+ Add website feed</button></div>');
     return;
   }
 
   if (CUR_PAGE === 'gemini') {
-    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('gemini') + '<div><h1>Gemini</h1><div class="mu">Your own Gemini keys write posts, news summaries & headlines.</div></div></div><span class="card" style="padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700">' + Object.keys(keys).length + ' of 10 keys</span></div>'
-      + '<div class="grid-2" style="margin-bottom:16px"><div class="card"><h3 style="margin:0 0 12px">Add your keys</h3><textarea id="gemKeysIn" rows="4" placeholder="Paste one key per line from aistudio.google.com/apikey"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="saveGemKeys()">+ Add keys</button>' + (Object.keys(keys).length ? '<button class="btn ghost" onclick="testGem()">Test saved keys</button>' : '') + '</div><div id="gemOut" class="mu" style="font-size:12.5px;margin-top:8px"></div></div><div class="card"><h3 style="margin:0 0 10px">Security & Auto-Discovery</h3><p class="mu" style="line-height:1.7">Keys are verified with Google, encrypted with AES-256-CBC, and automatically discover available Flash models.</p></div></div>'
+    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('gemini') + '<div><h1>Gemini</h1><div class="mu">Your own Gemini keys write posts, news summaries &amp; headlines.</div></div></div><span class="card" style="padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700">' + Object.keys(keys).length + ' of 10 keys</span></div>'
+      + '<div class="grid-2" style="margin-bottom:16px"><div class="card"><div class="form-sec-head"><span class="form-sec-num">01</span><h3>Add Your Keys</h3></div><textarea id="gemKeysIn" rows="4" placeholder="Paste one key per line from aistudio.google.com/apikey"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="saveGemKeys()">+ Add keys</button>' + (Object.keys(keys).length ? '<button class="btn ghost" onclick="testGem()">Test saved keys</button>' : '') + '</div><div id="gemOut" class="mu" style="font-size:12.5px;margin-top:8px"></div></div><div class="card"><div class="form-sec-head"><span class="form-sec-num">02</span><h3>Security &amp; Auto-Discovery</h3></div><p class="mu" style="line-height:1.7;margin:0">Keys are verified with Google, encrypted with AES-256-CBC, and automatically discover available Flash models.</p></div></div>'
       + (Object.keys(keys).length ? '<div class="grid-3">' + Object.entries(keys).map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px"><code>' + esc(p[1]) + '</code><button class="btn sm ghost" onclick="delItem(\\'gemini\\',\\'' + esc(p[0]) + '\\')">Remove</button></div>'; }).join('') + '</div>' : '<div class="card empty-box"><div class="empty-ico">&#128273;</div><h3 style="margin:0">No keys yet</h3></div>');
     return;
   }
@@ -1415,24 +1650,24 @@ function renderPage() {
   if (CUR_PAGE === 'branding') {
     var barCols = ['#ffd23f','#ffffff','#1f1a10','#ef4444','#2563eb','#16a34a','#ec4899','#f97316'];
     var txtCols = ['#1f1a10','#ffffff','#ffd23f','#2563eb'];
-    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('branding') + '<div><h1>Branding</h1><div class="mu">Overlay account name & bottom bar automatically on 24/7 auto-posts.</div></div></div></div>'
-      + '<div class="grid-2"><div class="card">'
-      + '<label class="ck"><input type="checkbox" id="brOnAuto" ' + (brand.onAuto ? 'checked' : '') + '> On every 24/7 auto post picture (News, AI & RSS)</label>'
-      + '<label class="ck"><input type="checkbox" id="brOnMan" ' + (brand.onManual ? 'checked' : '') + '> Default ON for manual posts</label>'
-      + '<label class="ck"><input type="checkbox" id="brShowTop" ' + (brand.showTop ? 'checked' : '') + ' onchange="updBrandPrev()"> Show account name at top</label>'
+    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('branding') + '<div><h1>Branding</h1><div class="mu">Overlay account name &amp; bottom bar automatically on 24/7 auto-posts.</div></div></div></div>'
+      + '<div class="grid-2"><div class="card"><div class="form-sec-head"><span class="form-sec-num">01</span><h3>Branding Settings</h3></div>'
+      + swToggle('brOnAuto', 'On every 24/7 auto post picture', 'Applies automatically to News, AI & RSS posts', Boolean(brand.onAuto))
+      + swToggle('brOnMan', 'Default ON for manual posts', 'Pre-checks Branding when creating new posts', Boolean(brand.onManual))
+      + swToggle('brShowTop', 'Show account name at top', 'Displays your page/account name in top bar', Boolean(brand.showTop), 'updBrandPrev()')
       + '<label class="fl">Default Auto-Branding Layout</label><select id="brStyle" onchange="updBrandPrev()">' + Object.entries(APP.brandStyles).map(function(p){ return '<option value="' + esc(p[0]) + '" ' + (brand.style === p[0] ? 'selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>'
       + '<label class="fl">Bottom bar text</label><input type="text" id="brBot" value="' + esc(brand.bottomText || '') + '" oninput="updBrandPrev()">'
       + '<label class="fl">Bar colour</label><div class="swatches" id="brSw">' + barCols.map(function(c){ return '<button type="button" class="sw' + (brand.barColor===c?' on':'') + '" style="background:' + c + ';color:' + (['#ffd23f','#ffffff'].indexOf(c)>=0?'#1f1a10':'#fff') + ';border-color:' + (c==='#ffffff'?'#ddd':'transparent') + '" onclick="pickBrBar(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
       + '<label class="fl">Text colour</label><div class="swatches" id="txSw">' + txtCols.map(function(c){ return '<button type="button" class="sw' + (brand.textColor===c?' on':'') + '" style="background:' + (c==='#ffffff'?'#1f1a10':'#f3ecdc') + ';color:' + c + '" onclick="pickBrTxt(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
       + '<input type="hidden" id="brBarVal" value="' + esc(brand.barColor || '#ffd23f') + '"><input type="hidden" id="brTxtVal" value="' + esc(brand.textColor || '#1f1a10') + '"></div>'
-      + '<div style="display:flex;flex-direction:column;gap:14px"><div class="card"><b style="font-size:11.5px;color:var(--muted)">LIVE SERVER PREVIEW</b><img id="brPrevImg" style="width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--border)"></div><button class="btn block" onclick="saveBranding()">&#10003; Save branding</button></div></div>';
+      + '<div style="display:flex;flex-direction:column;gap:14px"><div class="card"><b style="font-size:11.5px;color:var(--muted)">LIVE SERVER PREVIEW</b><img id="brPrevImg" style="width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--border)"></div><button class="btn lg block" onclick="saveBranding()">&#10003; Save branding</button></div></div>';
     updBrandPrev();
     return;
   }
 
   if (CUR_PAGE === 'posts') {
     var rev = posts.slice().reverse(), qList = Object.entries(queue);
-    root.innerHTML = '<div class="top-bar"><div><h1>Posts</h1><div class="mu">24/7 Queue (' + qList.length + ' waiting) & Published History.</div></div></div>'
+    root.innerHTML = '<div class="top-bar"><div><h1>Posts</h1><div class="mu">24/7 Queue (' + qList.length + ' waiting) &amp; Published History.</div></div></div>'
       + '<div class="card tbl-wrap" style="margin-bottom:16px"><h3 style="margin-top:0">Waiting 24/7 Queue (' + qList.length + ')</h3>'
       + (qList.length ? '<table><tr><th>Scheduled</th><th>Post</th><th>Action</th></tr>' + qList.map(function(p){ return '<tr><td>' + new Date((p[1].runAt||0)*1000).toLocaleString() + '</td><td>' + (p[1].img ? '<img src="' + esc(p[1].img) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">' : '') + esc((p[1].text||'').slice(0,110)) + '</td><td><button class="btn sm ghost" onclick="delItem(\\'queue\\',\\'' + esc(p[0]) + '\\')">Cancel</button></td></tr>'; }).join('') + '</table>' : '<p class="mu">No scheduled posts waiting.</p>') + '</div>'
       + '<div class="card tbl-wrap"><h3 style="margin-top:0">Published History</h3>'
@@ -1463,9 +1698,9 @@ function renderPage() {
 
   if (CUR_PAGE === 'settings') {
     var tzs = ['Asia/Kathmandu','UTC','Asia/Kolkata','Asia/Karachi','Asia/Dhaka','Asia/Dubai','Europe/London','America/New_York','America/Los_Angeles'];
-    root.innerHTML = '<div class="top-bar"><div><h1>Settings & 24/7 Cron</h1><div class="mu">Timezone, Image Editor AI keys, and 24/7 Vercel schedule.</div></div></div><div class="grid-2-eq"><div class="card"><h3 style="margin-top:0">Timezone</h3><select id="tzSel">' + tzs.map(function(t){ return '<option value="' + t + '" ' + (APP.tz===t?'selected':'') + '>' + t + '</option>'; }).join('') + '</select><button class="btn" style="margin-top:12px" onclick="saveSettings()">Save</button>'
-      + '<h3 style="margin-top:22px">Image Editor AI Keys (Optional)</h3><label class="fl">Hugging Face Token</label><input type="password" id="hfTokIn" value="' + esc(localStorage.getItem('jg_hf_token')||'') + '" placeholder="hf_..."><label class="fl">Remove.bg API Key</label><input type="password" id="rbgKeyIn" value="' + esc(localStorage.getItem('jg_rbg_key')||'') + '" placeholder="Remove.bg key"><button class="btn sm ghost" style="margin-top:10px" onclick="localStorage.setItem(\\'jg_hf_token\\',document.getElementById(\\'hfTokIn\\').value.trim());localStorage.setItem(\\'jg_rbg_key\\',document.getElementById(\\'rbgKeyIn\\').value.trim());flash(\\'Editor AI keys saved.\\')">Save Editor Keys</button></div>'
-      + '<div class="card"><h3 style="margin-top:0">24/7 Background Cron</h3><p class="mu" style="font-size:13px">Point free <b>cron-job.org</b> (every 5 minutes) to:</p><code style="display:block;padding:10px;word-break:break-all;margin:8px 0">' + esc(location.origin + '/api/cron?secret=YOUR_CRON_SECRET') + '</code><button class="btn" onclick="runCronNow()">Run My 24/7 Schedule Now</button><div id="cronOut" class="mu" style="font-size:13px;margin-top:10px"></div></div></div>';
+    root.innerHTML = '<div class="top-bar"><div><h1>Settings &amp; 24/7 Cron</h1><div class="mu">Timezone, Image Editor AI keys, and 24/7 Vercel schedule.</div></div></div><div class="grid-2-eq"><div class="card"><div class="form-sec-head"><span class="form-sec-num">01</span><h3>Timezone &amp; Editor Keys</h3></div><label class="fl" style="margin-top:0">Timezone</label><select id="tzSel">' + tzs.map(function(t){ return '<option value="' + t + '" ' + (APP.tz===t?'selected':'') + '>' + t + '</option>'; }).join('') + '</select><button class="btn" style="margin-top:12px" onclick="saveSettings()">Save Timezone</button>'
+      + '<label class="fl" style="margin-top:20px">Hugging Face Token (Optional)</label><input type="password" id="hfTokIn" value="' + esc(localStorage.getItem('jg_hf_token')||'') + '" placeholder="hf_..."><label class="fl">Remove.bg API Key (Optional)</label><input type="password" id="rbgKeyIn" value="' + esc(localStorage.getItem('jg_rbg_key')||'') + '" placeholder="Remove.bg key"><button class="btn sm ghost" style="margin-top:10px" onclick="localStorage.setItem(\\'jg_hf_token\\',document.getElementById(\\'hfTokIn\\').value.trim());localStorage.setItem(\\'jg_rbg_key\\',document.getElementById(\\'rbgKeyIn\\').value.trim());flash(\\'Editor AI keys saved.\\')">Save Editor Keys</button></div>'
+      + '<div class="card"><div class="form-sec-head"><span class="form-sec-num">02</span><h3>24/7 Background Cron</h3></div><p class="mu" style="font-size:13px">Point free <b>cron-job.org</b> (every 5 minutes) to:</p><code style="display:block;padding:10px;word-break:break-all;margin:8px 0">' + esc(location.origin + '/api/cron?secret=YOUR_CRON_SECRET') + '</code><button class="btn" onclick="runCronNow()">Run My 24/7 Schedule Now</button><div id="cronOut" class="mu" style="font-size:13px;margin-top:10px"></div></div></div>';
   }
 }
 
@@ -1607,17 +1842,11 @@ async function submitBulk() {
   flash(r.msg || r.err, !r.ok);
   if (r.ok) { BULK_ROWS = []; await refreshApp(); }
 }
-function openAutoForm(kind) {
-  var catChips = Object.entries(APP.categories).map(function(e){ return '<label class="cat-chip"><input type="checkbox" name="jCats[]" value="' + esc(e[0]) + '" ' + (['world','sports','ai','tech'].indexOf(e[0])>=0?'checked':'') + '> ' + esc(e[1].label) + '</label>'; }).join('');
-  var bOpts = Object.entries(APP.brandStyles).map(function(e){ return '<option value="' + esc(e[0]) + '" ' + (kind==='news'&&e[0]==='news_card'?'selected':'') + '>' + esc(e[1]) + '</option>'; }).join('') + '<option value="none">No image branding</option>';
-  var mid = kind === 'news'
-    ? '<label class="fl">News Categories</label><div class="cat-chips">' + catChips + '</div><label class="fl">Optional Search Keyword</label><input type="text" id="jQuery" placeholder="Leave blank for top headlines"><label class="ck"><input type="checkbox" id="jUseAi" checked> Rewrite with Gemini AI & generate cover headline</label><label class="ck"><input type="checkbox" id="jIncLink" checked> Include source article link</label>'
-    : (kind === 'rss' ? '<label class="fl">RSS Feed URL</label><input type="url" id="jRssUrl" placeholder="https://site.com/feed"><label class="ck"><input type="checkbox" id="jUseAi" checked> Rewrite with Gemini AI</label>' : '<label class="fl">Topic</label><textarea id="jTopic" rows="3" placeholder="Topic for AI posts..."></textarea>');
-  document.getElementById('autoFormBox').innerHTML = '<div class="card" style="margin-bottom:20px"><h3 style="margin-top:0">' + (kind==='news'?'Current News + Auto-Branding (24/7)':(kind==='rss'?'Website RSS (24/7)':'AI Auto-Poster (24/7)')) + '</h3><div class="grid-2"><div><div class="row-2"><div><label class="fl">Job Name</label><input type="text" id="jName" value="' + (kind==='news'?'24/7 News':(kind==='rss'?'Website RSS':'AI Auto Post')) + '"></div><div><label class="fl">Language</label><input type="text" id="jLang" value="English"></div></div>' + mid + '<label class="fl">Automatic Image Branding Style</label><select id="jBrandStyle">' + bOpts + '</select><div class="row-2"><div><label class="fl">Length</label><select id="jLen"><option value="30 to 60">Short</option><option value="60 to 110" selected>Medium</option><option value="120 to 180">Long</option></select></div><div><label class="fl">Text before link</label><input type="text" id="jPre" value="Read more:"></div></div><label class="ck"><input type="checkbox" id="jPic" checked> Include image</label><label class="ck"><input type="checkbox" id="jTags" checked> Add hashtags</label></div><div><label class="fl">Post to</label>' + accCheckboxesHtml('jacc') + '<div class="row-2"><div><label class="fl">Posts/day</label><input type="number" id="jPerDay" min="1" max="10" value="4"></div><div><label class="fl">Gap (hours)</label><input type="number" id="jGap" min="1" max="24" value="3"></div><div><label class="fl">From hour</label><input type="number" id="jFrom" min="0" max="23" value="7"></div><div><label class="fl">Until hour</label><input type="number" id="jTo" min="1" max="24" value="23"></div></div><button class="btn block" style="margin-top:16px" onclick="createJob(\\'' + kind + '\\')">&#9889; Start 24/7 Auto Post</button></div></div></div>';
-}
 async function createJob(kind) {
   var accounts = Array.from(document.querySelectorAll('input[name="jacc[]"]:checked')).map(function(x){ return x.value; });
   var cats = Array.from(document.querySelectorAll('input[name="jCats[]"]:checked')).map(function(x){ return x.value; });
+  var lenEl = document.querySelector('input[name="jLen"]:checked');
+  var bsEl = document.querySelector('input[name="jBrandStyle"]:checked');
   var job = {
     kind: kind, name: document.getElementById('jName').value.trim(), lang: document.getElementById('jLang').value.trim() || 'English',
     topic: document.getElementById('jTopic') ? document.getElementById('jTopic').value.trim() : '',
@@ -1625,14 +1854,15 @@ async function createJob(kind) {
     rssUrl: document.getElementById('jRssUrl') ? document.getElementById('jRssUrl').value.trim() : '',
     cats: cats, useAi: Boolean(document.getElementById('jUseAi') && document.getElementById('jUseAi').checked),
     includeLink: Boolean(document.getElementById('jIncLink') && document.getElementById('jIncLink').checked),
-    brandStyle: document.getElementById('jBrandStyle').value, len: document.getElementById('jLen').value, pre: document.getElementById('jPre').value,
+    brandStyle: bsEl ? bsEl.value : 'news_card', len: lenEl ? lenEl.value : '60 to 110',
+    pre: document.getElementById('jPre').value, link: document.getElementById('jExtraLink') ? document.getElementById('jExtraLink').value.trim() : '',
     pic: document.getElementById('jPic').checked, tags: document.getElementById('jTags').checked, accounts: accounts,
-    perDay: parseInt(document.getElementById('jPerDay').value || '3', 10), gap: parseInt(document.getElementById('jGap').value || '4', 10),
-    from: parseInt(document.getElementById('jFrom').value || '8', 10), to: parseInt(document.getElementById('jTo').value || '22', 10)
+    perDay: parseInt(document.getElementById('jPerDay').value || '4', 10), gap: parseInt(document.getElementById('jGap').value || '3', 10),
+    from: parseInt(document.getElementById('jFrom').value || '7', 10), to: parseInt(document.getElementById('jTo').value || '23', 10)
   };
   var r = await apiCall('create_job', { job: job });
   flash(r.msg || r.err, !r.ok);
-  if (r.ok) await refreshApp();
+  if (r.ok) { AUTO_KIND = ''; await refreshApp(); }
 }
 async function jobAction(action, id) { flash('Running...'); var r = await apiCall(action, { id: id }); flash(r.msg || r.err, !r.ok); await refreshApp(); }
 async function jobToggle(id, on) { var r = await apiCall('toggle_job', { id: id, on: on }); flash(r.msg || r.err, !r.ok); await refreshApp(); }
@@ -1652,6 +1882,7 @@ async function saveBranding() {
 function openAccForm(type) {
   var info = PLATFORMS[type];
   document.getElementById('accFormBox').innerHTML = '<div class="card" style="margin:16px 0"><div class="page-head" style="margin-bottom:10px">' + platformSvg(type, 40) + '<h3 style="margin:0">Connect ' + esc(info.title) + '</h3></div><div class="steps">' + info.steps.map(function(s, idx){ return '<div class="step"><span class="step-num">' + (idx+1) + '</span><div>' + s + '</div></div>'; }).join('') + '</div><label class="fl">Display Name (optional)</label><input type="text" id="accNameIn" placeholder="Auto-filled if blank">' + info.fields.map(function(f){ return '<label class="fl">' + esc(f.l) + '</label><input type="' + (f.type||'text') + '" id="af_' + f.k + '" placeholder="' + esc(f.ph) + '">'; }).join('') + '<button class="btn" style="margin-top:14px" onclick="saveAcc(\\'' + type + '\\')">&#10003; Add ' + esc(info.title) + '</button></div>';
+  document.getElementById('accFormBox').scrollIntoView({ behavior: 'smooth' });
 }
 async function saveAcc(type) {
   var creds = {}; PLATFORMS[type].fields.forEach(function(f){ creds[f.k] = document.getElementById('af_' + f.k).value.trim(); });
@@ -1914,160 +2145,4 @@ async function removeBackgroundAI() {
     var img = state.selectedObj.data.img, tc = document.createElement('canvas'); tc.width = img.width; tc.height = img.height; tc.getContext('2d').drawImage(img, 0, 0);
     var blob = await new Promise(function(r){ tc.toBlob(r, 'image/png'); });
     var fd = new FormData(); fd.append('image_file', blob); fd.append('size', 'auto');
-    var resp = await fetch('https://api.remove.bg/v1.0/removebg', { method:'POST', headers:{'X-Api-Key':key}, body:fd });
-    if (!resp.ok) throw new Error('Remove.bg API error');
-    var ni = new Image(); ni.onload = function(){ state.selectedObj.data.img = ni; render(); saveHistory(); }; ni.src = URL.createObjectURL(await resp.blob());
-  } catch (e) { alert(e.message); }
-  btn.disabled = false; btn.innerHTML = '<i class="fas fa-eraser"></i> Remove Background';
-}
-async function generateImageAI() {
-  var promptTxt = document.getElementById('aiPrompt').value.trim(); if (!promptTxt) { alert('Enter an image prompt.'); return; }
-  var btn = document.getElementById('generateAiBtn'); btn.disabled = true; btn.textContent = 'Generating...';
-  try {
-    var hf = localStorage.getItem('jg_hf_token') || '', url = '';
-    if (hf) {
-      var m = await import('https://cdn.jsdelivr.net/npm/@huggingface/inference/+esm');
-      var Cls = m.InferenceClient || m.HfInference || m.default;
-      var blob = await new Cls(hf).textToImage({ provider:'nscale', model:'stabilityai/stable-diffusion-xl-base-1.0', inputs:promptTxt, parameters:{num_inference_steps:5} });
-      url = URL.createObjectURL(blob);
-    } else {
-      url = corsSafeSrc((await apiCall('ai_image', { prompt: promptTxt })).url);
-    }
-    var im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = function() {
-      var w = im.width, h = im.height, max = 650; if (w > max) { h *= max/w; w = max; }
-      var obj = new CanvasObject('image', { x:state.canvas.width/2, y:state.canvas.height/2, width:w, height:h, data:{img:im} });
-      state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
-    };
-    im.src = url;
-  } catch (e) { alert('AI Error: ' + e.message); }
-  btn.disabled = false; btn.innerHTML = '<i class="fas fa-paint-brush"></i> Generate AI Image';
-}
-function addText(content, size, is3D) {
-  var obj = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height/2, text:content, fontSize:size, color:'#1E293B', use3D:Boolean(is3D), shadow3dDepth:is3D?5:0 });
-  measureTextObj(obj); state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
-  switchPanel(document.querySelector('[data-target="text-panel"]')); setTimeout(startTextEdit, 50);
-}
-function addShape(type) {
-  var obj = new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height/2, width:220, height:type==='line'?40:220, fill:'#2563EB', data:{shape:type} });
-  state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
-}
-function handleImageUpload(e) {
-  var f = e.target.files[0]; if (!f) return;
-  var rd = new FileReader();
-  rd.onload = function(ev) {
-    var im = new Image();
-    im.onload = function() {
-      var w = im.width, h = im.height, max = Math.min(state.canvas.width, state.canvas.height)*0.8;
-      if (w > max || h > max) { if (w > h) { h = (max/w)*h; w = max; } else { w = (max/h)*w; h = max; } }
-      var obj = new CanvasObject('image', { x:state.canvas.width/2, y:state.canvas.height/2, width:w, height:h, data:{img:im} });
-      state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
-    };
-    im.src = ev.target.result;
-  };
-  rd.readAsDataURL(f); e.target.value = '';
-}
-function selectObject(obj) {
-  if (state.isEditingText) finishTextEdit();
-  state.selectedObj = obj; updateSelectionOverlay();
-  document.getElementById('common-properties').style.display = obj ? 'block' : 'none';
-  document.getElementById('text-properties').style.display = obj && obj.type === 'text' ? 'block' : 'none';
-  document.getElementById('shape-properties').style.display = obj && obj.type === 'shape' ? 'block' : 'none';
-}
-function updateSelectedText() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.fontSize = parseInt(document.getElementById('fontSizeSlider').value,10); state.selectedObj.fontFamily = document.getElementById('fontSelect').value; state.selectedObj.color = document.getElementById('textColorInput').value; measureTextObj(state.selectedObj); render(); updateSelectionOverlay(); }
-function updateSelectedShape() { if (!state.selectedObj || state.selectedObj.type !== 'shape') return; state.selectedObj.fill = document.getElementById('shapeFill').value; state.selectedObj.stroke = document.getElementById('shapeStroke').value; render(); }
-function updateShapeBorderRadius() { if (!state.selectedObj || state.selectedObj.type !== 'shape') return; state.selectedObj.borderRadius = parseInt(document.getElementById('borderRadiusSlider').value,10); render(); }
-function updateCommonProps() { if (!state.selectedObj) return; state.selectedObj.opacity = +document.getElementById('opacitySlider').value; state.selectedObj.shadowColor = document.getElementById('shadowColorInput').value; state.selectedObj.shadowBlur = +document.getElementById('shadowBlurInput').value; state.selectedObj.shadowOffX = +document.getElementById('shadowOffXInput').value; state.selectedObj.shadowOffY = +document.getElementById('shadowOffYInput').value; render(); }
-function toggleGradient() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; var t = document.getElementById('gradientToggle'); t.classList.toggle('active'); state.selectedObj.useGradient = t.classList.contains('active'); document.getElementById('gradient-controls').style.display = state.selectedObj.useGradient?'block':'none'; render(); saveHistory(); }
-function setGradient(c1,c2,el) { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.gradientColor1=c1; state.selectedObj.gradientColor2=c2; document.querySelectorAll('.gradient-preset').forEach(function(x){x.classList.remove('active');}); if(el)el.classList.add('active'); render(); saveHistory(); }
-function updateGradient() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.gradientColor1=document.getElementById('gradColor1').value; state.selectedObj.gradientColor2=document.getElementById('gradColor2').value; render(); }
-function toggle3DShadow() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; var t = document.getElementById('shadow3dToggle'); t.classList.toggle('active'); state.selectedObj.use3D = t.classList.contains('active'); document.getElementById('shadow3d-controls').style.display = state.selectedObj.use3D?'block':'none'; render(); saveHistory(); }
-function update3DShadow() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.shadow3dDepth=+document.getElementById('shadow3dDepth').value; state.selectedObj.shadow3dColor=document.getElementById('shadow3dColor').value; render(); }
-function loadTemplate(name, customHeadline) {
-  var keepBg = state.backgroundImage; state.objects = [];
-  if (name === 'news') {
-    state.backgroundImage = keepBg; if (!keepBg) state.backgroundColor = '#0F172A';
-    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height-150, width:state.canvas.width, height:300, fill:'#0F172A', opacity:0.78, data:{shape:'rectangle'} }));
-    state.objects.push(new CanvasObject('shape', { x:180, y:100, width:280, height:58, fill:'#EF4444', borderRadius:12, data:{shape:'rectangle'} }));
-    var bTxt = new CanvasObject('text', { x:180, y:100, text:'BREAKING NEWS', fontSize:28, color:'#FFFFFF', fontFamily:'Impact' }); measureTextObj(bTxt); state.objects.push(bTxt);
-    var hTxt = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-160, text:(customHeadline||'Your Headline Here').replace(/(.{1,30})(\\s+|$)/g,'$1\\n').trim(), fontSize:48, color:'#FFFFFF', use3D:true, shadow3dDepth:4 }); measureTextObj(hTxt); state.objects.push(hTxt);
-  } else if (name === 'javagoat_brand') {
-    state.backgroundImage = keepBg; var br = (APP && APP.branding) || {}, barC = br.barColor || '#ffd23f', txtC = br.textColor || '#1f1a10';
-    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
-    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height-45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
-    var t1 = new CanvasObject('text', { x:state.canvas.width/2, y:45, text:(APP&&APP.name)||'JavaGoat', fontSize:36, color:txtC }); measureTextObj(t1);
-    var t2 = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-45, text:br.bottomText||'For more content, Like and Share', fontSize:32, color:txtC }); measureTextObj(t2);
-    state.objects.push(t1, t2);
-  } else {
-    state.backgroundImage = null;
-    if (name==='youtube') { resizeCanvas(1280,720); state.backgroundColor='#EF4444'; addText('Your Title Here',80,true); state.selectedObj.color='#FFFFFF'; }
-    else if (name==='instagram') { resizeCanvas(1080,1080); state.backgroundColor='#F59E0B'; addText('Instagram Post',72,true); }
-    else if (name==='tiktok') { resizeCanvas(1080,1920); state.backgroundColor='#0F172A'; addText('TikTok Video',96,true); state.selectedObj.color='#06B6D4'; state.selectedObj.use3D=true; state.selectedObj.shadow3dColor='#E11D48'; state.selectedObj.shadow3dDepth=8; }
-    else if (name==='business') { resizeCanvas(1200,630); state.backgroundColor='#2563EB'; addText('Your Business',64,true); state.selectedObj.color='#FFFFFF'; }
-    else if (name==='gradient1') state.backgroundColor='#8B5CF6';
-    else if (name==='gradient2') state.backgroundColor='#EF4444';
-    else if (name==='gradient3') state.backgroundColor='#06B6D4';
-    else if (name==='gradient4') state.backgroundColor='#10B981';
-  }
-  render(); saveHistory(); updateLayersList();
-}
-function layerAction(a) {
-  if (!state.selectedObj) return;
-  var i = state.objects.indexOf(state.selectedObj);
-  if (a==='front'){state.objects.splice(i,1);state.objects.push(state.selectedObj);}
-  else if (a==='back'){state.objects.splice(i,1);state.objects.unshift(state.selectedObj);}
-  else if (a==='forward'&&i<state.objects.length-1){var t=state.objects[i];state.objects[i]=state.objects[i+1];state.objects[i+1]=t;}
-  else if (a==='backward'&&i>0){var t2=state.objects[i];state.objects[i]=state.objects[i-1];state.objects[i-1]=t2;}
-  render(); updateLayersList(); document.getElementById('contextMenu').style.display='none'; saveHistory();
-}
-function duplicateObject() { if (!state.selectedObj) return; var o = state.selectedObj; var c = new CanvasObject(o.type, Object.assign({}, o, {x:o.x+30, y:o.y+30, data:Object.assign({}, o.data)})); state.objects.push(c); selectObject(c); updateLayersList(); render(); saveHistory(); document.getElementById('contextMenu').style.display='none'; }
-function deleteSelected() { if (!state.selectedObj) return; state.objects = state.objects.filter(function(o){ return o !== state.selectedObj; }); selectObject(null); updateLayersList(); render(); saveHistory(); document.getElementById('contextMenu').style.display='none'; }
-function switchPanel(btn) {
-  document.querySelectorAll('.tool-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active');
-  var t = btn.dataset.target, titles = {'upload-panel':'Upload & Size','templates-panel':'Templates','text-panel':'Text Tools','elements-panel':'Shapes','ai-panel':'AI Designer','layers-panel':'Layers','adjust-panel':'Adjust & Export'};
-  document.getElementById('panelTitle').innerText = titles[t] || 'Tools';
-  document.querySelectorAll('.panel-content').forEach(function(p){p.style.display='none';});
-  document.getElementById(t).style.display = 'block';
-  if (window.innerWidth <= 740) document.getElementById('sidePanel').style.display='flex';
-}
-function closePanel() { document.getElementById('sidePanel').style.display='none'; }
-function updateLayersList() {
-  var c = document.getElementById('layersContainer');
-  if (!state.objects.length) { c.innerHTML='<div style="text-align:center;padding:1.5rem;color:#64748B">No layers yet</div>'; return; }
-  c.innerHTML = '';
-  state.objects.slice().reverse().forEach(function(obj) {
-    var d = document.createElement('div'); d.className = 'layer-item' + (state.selectedObj===obj?' active':'');
-    d.innerHTML = '<i class="fas ' + (obj.type==='text'?'fa-font':(obj.type==='image'?'fa-image':'fa-square')) + '"></i><span>' + esc(obj.type==='text'?obj.text.slice(0,20):obj.type) + '</span>';
-    d.onclick = function(){ selectObject(obj); }; c.appendChild(d);
-  });
-}
-function resizeCanvas(w, h) { state.canvas.width = w; state.canvas.height = h; updateZoom(); render(); }
-function saveHistory() {
-  state.history = state.history.slice(0, state.historyStep + 1);
-  state.history.push(JSON.stringify(state.objects.map(function(o){ return Object.assign({}, o, { data: o.type==='image' ? {img: o.data.img ? o.data.img.src : null} : o.data }); })));
-  state.historyStep++;
-  if (state.history.length > 20) { state.history.shift(); state.historyStep--; }
-}
-function restoreHistory() {
-  var data = JSON.parse(state.history[state.historyStep]);
-  state.objects = data.map(function(d){
-    var o = new CanvasObject(d.type, d); Object.assign(o, d);
-    if (d.type === 'image' && d.data.img) { var im = new Image(); im.src = d.data.img; o.data.img = im; }
-    return o;
-  });
-  selectObject(null); updateLayersList(); render();
-}
-</script>
-</body>
-</html>`;
-
-app.get('/', (req, res) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(HTML);
-});
-
-if (require.main === module) {
-  app.listen(process.env.PORT || 3000, () => console.log('JavaGoat running'));
-}
-
-module.exports = app;
+    var resp = await fetch('https://api.remove.bg/v1.0/removebg', { method:'POST',
