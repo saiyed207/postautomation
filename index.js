@@ -2145,4 +2145,160 @@ async function removeBackgroundAI() {
     var img = state.selectedObj.data.img, tc = document.createElement('canvas'); tc.width = img.width; tc.height = img.height; tc.getContext('2d').drawImage(img, 0, 0);
     var blob = await new Promise(function(r){ tc.toBlob(r, 'image/png'); });
     var fd = new FormData(); fd.append('image_file', blob); fd.append('size', 'auto');
-    var resp = await fetch('https://api.remove.bg/v1.0/removebg', { method:'POST',
+    var resp = await fetch('https://api.remove.bg/v1.0/removebg', { method:'POST', headers:{'X-Api-Key':key}, body:fd });
+    if (!resp.ok) throw new Error('Remove.bg API error');
+    var ni = new Image(); ni.onload = function(){ state.selectedObj.data.img = ni; render(); saveHistory(); }; ni.src = URL.createObjectURL(await resp.blob());
+  } catch (e) { alert(e.message); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-eraser"></i> Remove Background';
+}
+async function generateImageAI() {
+  var promptTxt = document.getElementById('aiPrompt').value.trim(); if (!promptTxt) { alert('Enter an image prompt.'); return; }
+  var btn = document.getElementById('generateAiBtn'); btn.disabled = true; btn.textContent = 'Generating...';
+  try {
+    var hf = localStorage.getItem('jg_hf_token') || '', url = '';
+    if (hf) {
+      var m = await import('https://cdn.jsdelivr.net/npm/@huggingface/inference/+esm');
+      var Cls = m.InferenceClient || m.HfInference || m.default;
+      var blob = await new Cls(hf).textToImage({ provider:'nscale', model:'stabilityai/stable-diffusion-xl-base-1.0', inputs:promptTxt, parameters:{num_inference_steps:5} });
+      url = URL.createObjectURL(blob);
+    } else {
+      url = corsSafeSrc((await apiCall('ai_image', { prompt: promptTxt })).url);
+    }
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      var w = im.width, h = im.height, max = 650; if (w > max) { h *= max/w; w = max; }
+      var obj = new CanvasObject('image', { x:state.canvas.width/2, y:state.canvas.height/2, width:w, height:h, data:{img:im} });
+      state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
+    };
+    im.src = url;
+  } catch (e) { alert('AI Error: ' + e.message); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-paint-brush"></i> Generate AI Image';
+}
+function addText(content, size, is3D) {
+  var obj = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height/2, text:content, fontSize:size, color:'#1E293B', use3D:Boolean(is3D), shadow3dDepth:is3D?5:0 });
+  measureTextObj(obj); state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
+  switchPanel(document.querySelector('[data-target="text-panel"]')); setTimeout(startTextEdit, 50);
+}
+function addShape(type) {
+  var obj = new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height/2, width:220, height:type==='line'?40:220, fill:'#2563EB', data:{shape:type} });
+  state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
+}
+function handleImageUpload(e) {
+  var f = e.target.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(ev) {
+    var im = new Image();
+    im.onload = function() {
+      var w = im.width, h = im.height, max = Math.min(state.canvas.width, state.canvas.height)*0.8;
+      if (w > max || h > max) { if (w > h) { h = (max/w)*h; w = max; } else { w = (max/h)*w; h = max; } }
+      var obj = new CanvasObject('image', { x:state.canvas.width/2, y:state.canvas.height/2, width:w, height:h, data:{img:im} });
+      state.objects.push(obj); selectObject(obj); updateLayersList(); render(); saveHistory();
+    };
+    im.src = ev.target.result;
+  };
+  rd.readAsDataURL(f); e.target.value = '';
+}
+function selectObject(obj) {
+  if (state.isEditingText) finishTextEdit();
+  state.selectedObj = obj; updateSelectionOverlay();
+  document.getElementById('common-properties').style.display = obj ? 'block' : 'none';
+  document.getElementById('text-properties').style.display = obj && obj.type === 'text' ? 'block' : 'none';
+  document.getElementById('shape-properties').style.display = obj && obj.type === 'shape' ? 'block' : 'none';
+}
+function updateSelectedText() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.fontSize = parseInt(document.getElementById('fontSizeSlider').value,10); state.selectedObj.fontFamily = document.getElementById('fontSelect').value; state.selectedObj.color = document.getElementById('textColorInput').value; measureTextObj(state.selectedObj); render(); updateSelectionOverlay(); }
+function updateSelectedShape() { if (!state.selectedObj || state.selectedObj.type !== 'shape') return; state.selectedObj.fill = document.getElementById('shapeFill').value; state.selectedObj.stroke = document.getElementById('shapeStroke').value; render(); }
+function updateShapeBorderRadius() { if (!state.selectedObj || state.selectedObj.type !== 'shape') return; state.selectedObj.borderRadius = parseInt(document.getElementById('borderRadiusSlider').value,10); render(); }
+function updateCommonProps() { if (!state.selectedObj) return; state.selectedObj.opacity = +document.getElementById('opacitySlider').value; state.selectedObj.shadowColor = document.getElementById('shadowColorInput').value; state.selectedObj.shadowBlur = +document.getElementById('shadowBlurInput').value; state.selectedObj.shadowOffX = +document.getElementById('shadowOffXInput').value; state.selectedObj.shadowOffY = +document.getElementById('shadowOffYInput').value; render(); }
+function toggleGradient() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; var t = document.getElementById('gradientToggle'); t.classList.toggle('active'); state.selectedObj.useGradient = t.classList.contains('active'); document.getElementById('gradient-controls').style.display = state.selectedObj.useGradient?'block':'none'; render(); saveHistory(); }
+function setGradient(c1,c2,el) { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.gradientColor1=c1; state.selectedObj.gradientColor2=c2; document.querySelectorAll('.gradient-preset').forEach(function(x){x.classList.remove('active');}); if(el)el.classList.add('active'); render(); saveHistory(); }
+function updateGradient() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.gradientColor1=document.getElementById('gradColor1').value; state.selectedObj.gradientColor2=document.getElementById('gradColor2').value; render(); }
+function toggle3DShadow() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; var t = document.getElementById('shadow3dToggle'); t.classList.toggle('active'); state.selectedObj.use3D = t.classList.contains('active'); document.getElementById('shadow3d-controls').style.display = state.selectedObj.use3D?'block':'none'; render(); saveHistory(); }
+function update3DShadow() { if (!state.selectedObj || state.selectedObj.type !== 'text') return; state.selectedObj.shadow3dDepth=+document.getElementById('shadow3dDepth').value; state.selectedObj.shadow3dColor=document.getElementById('shadow3dColor').value; render(); }
+function loadTemplate(name, customHeadline) {
+  var keepBg = state.backgroundImage; state.objects = [];
+  if (name === 'news') {
+    state.backgroundImage = keepBg; if (!keepBg) state.backgroundColor = '#0F172A';
+    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height-150, width:state.canvas.width, height:300, fill:'#0F172A', opacity:0.78, data:{shape:'rectangle'} }));
+    state.objects.push(new CanvasObject('shape', { x:180, y:100, width:280, height:58, fill:'#EF4444', borderRadius:12, data:{shape:'rectangle'} }));
+    var bTxt = new CanvasObject('text', { x:180, y:100, text:'BREAKING NEWS', fontSize:28, color:'#FFFFFF', fontFamily:'Impact' }); measureTextObj(bTxt); state.objects.push(bTxt);
+    var hTxt = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-160, text:(customHeadline||'Your Headline Here').replace(/(.{1,30})(\\s+|$)/g,'$1\\n').trim(), fontSize:48, color:'#FFFFFF', use3D:true, shadow3dDepth:4 }); measureTextObj(hTxt); state.objects.push(hTxt);
+  } else if (name === 'javagoat_brand') {
+    state.backgroundImage = keepBg; var br = (APP && APP.branding) || {}, barC = br.barColor || '#ffd23f', txtC = br.textColor || '#1f1a10';
+    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
+    state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height-45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
+    var t1 = new CanvasObject('text', { x:state.canvas.width/2, y:45, text:(APP&&APP.name)||'JavaGoat', fontSize:36, color:txtC }); measureTextObj(t1);
+    var t2 = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-45, text:br.bottomText||'For more content, Like and Share', fontSize:32, color:txtC }); measureTextObj(t2);
+    state.objects.push(t1, t2);
+  } else {
+    state.backgroundImage = null;
+    if (name==='youtube') { resizeCanvas(1280,720); state.backgroundColor='#EF4444'; addText('Your Title Here',80,true); state.selectedObj.color='#FFFFFF'; }
+    else if (name==='instagram') { resizeCanvas(1080,1080); state.backgroundColor='#F59E0B'; addText('Instagram Post',72,true); }
+    else if (name==='tiktok') { resizeCanvas(1080,1920); state.backgroundColor='#0F172A'; addText('TikTok Video',96,true); state.selectedObj.color='#06B6D4'; state.selectedObj.use3D=true; state.selectedObj.shadow3dColor='#E11D48'; state.selectedObj.shadow3dDepth=8; }
+    else if (name==='business') { resizeCanvas(1200,630); state.backgroundColor='#2563EB'; addText('Your Business',64,true); state.selectedObj.color='#FFFFFF'; }
+    else if (name==='gradient1') state.backgroundColor='#8B5CF6';
+    else if (name==='gradient2') state.backgroundColor='#EF4444';
+    else if (name==='gradient3') state.backgroundColor='#06B6D4';
+    else if (name==='gradient4') state.backgroundColor='#10B981';
+  }
+  render(); saveHistory(); updateLayersList();
+}
+function layerAction(a) {
+  if (!state.selectedObj) return;
+  var i = state.objects.indexOf(state.selectedObj);
+  if (a==='front'){state.objects.splice(i,1);state.objects.push(state.selectedObj);}
+  else if (a==='back'){state.objects.splice(i,1);state.objects.unshift(state.selectedObj);}
+  else if (a==='forward'&&i<state.objects.length-1){var t=state.objects[i];state.objects[i]=state.objects[i+1];state.objects[i+1]=t;}
+  else if (a==='backward'&&i>0){var t2=state.objects[i];state.objects[i]=state.objects[i-1];state.objects[i-1]=t2;}
+  render(); updateLayersList(); document.getElementById('contextMenu').style.display='none'; saveHistory();
+}
+function duplicateObject() { if (!state.selectedObj) return; var o = state.selectedObj; var c = new CanvasObject(o.type, Object.assign({}, o, {x:o.x+30, y:o.y+30, data:Object.assign({}, o.data)})); state.objects.push(c); selectObject(c); updateLayersList(); render(); saveHistory(); document.getElementById('contextMenu').style.display='none'; }
+function deleteSelected() { if (!state.selectedObj) return; state.objects = state.objects.filter(function(o){ return o !== state.selectedObj; }); selectObject(null); updateLayersList(); render(); saveHistory(); document.getElementById('contextMenu').style.display='none'; }
+function switchPanel(btn) {
+  document.querySelectorAll('.tool-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active');
+  var t = btn.dataset.target, titles = {'upload-panel':'Upload & Size','templates-panel':'Templates','text-panel':'Text Tools','elements-panel':'Shapes','ai-panel':'AI Designer','layers-panel':'Layers','adjust-panel':'Adjust & Export'};
+  document.getElementById('panelTitle').innerText = titles[t] || 'Tools';
+  document.querySelectorAll('.panel-content').forEach(function(p){p.style.display='none';});
+  document.getElementById(t).style.display = 'block';
+  if (window.innerWidth <= 740) document.getElementById('sidePanel').style.display='flex';
+}
+function closePanel() { document.getElementById('sidePanel').style.display='none'; }
+function updateLayersList() {
+  var c = document.getElementById('layersContainer');
+  if (!state.objects.length) { c.innerHTML='<div style="text-align:center;padding:1.5rem;color:#64748B">No layers yet</div>'; return; }
+  c.innerHTML = '';
+  state.objects.slice().reverse().forEach(function(obj) {
+    var d = document.createElement('div'); d.className = 'layer-item' + (state.selectedObj===obj?' active':'');
+    d.innerHTML = '<i class="fas ' + (obj.type==='text'?'fa-font':(obj.type==='image'?'fa-image':'fa-square')) + '"></i><span>' + esc(obj.type==='text'?obj.text.slice(0,20):obj.type) + '</span>';
+    d.onclick = function(){ selectObject(obj); }; c.appendChild(d);
+  });
+}
+function resizeCanvas(w, h) { state.canvas.width = w; state.canvas.height = h; updateZoom(); render(); }
+function saveHistory() {
+  state.history = state.history.slice(0, state.historyStep + 1);
+  state.history.push(JSON.stringify(state.objects.map(function(o){ return Object.assign({}, o, { data: o.type==='image' ? {img: o.data.img ? o.data.img.src : null} : o.data }); })));
+  state.historyStep++;
+  if (state.history.length > 20) { state.history.shift(); state.historyStep--; }
+}
+function restoreHistory() {
+  var data = JSON.parse(state.history[state.historyStep]);
+  state.objects = data.map(function(d){
+    var o = new CanvasObject(d.type, d); Object.assign(o, d);
+    if (d.type === 'image' && d.data.img) { var im = new Image(); im.src = d.data.img; o.data.img = im; }
+    return o;
+  });
+  selectObject(null); updateLayersList(); render();
+}
+</script>
+</body>
+</html>`;
+
+app.get('/', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(HTML);
+});
+
+if (require.main === module) {
+  app.listen(process.env.PORT || 3000, () => console.log('JavaGoat running'));
+}
+
+module.exports = app;
