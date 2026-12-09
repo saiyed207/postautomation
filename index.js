@@ -101,9 +101,9 @@ function defaultBrandCfg() {
     onManual: false,
     showTop: true,
     style: 'news_card',
-    bottomText: 'For more updates, Like & Follow',
-    barColor: '#2563EB',
-    textColor: '#FFFFFF',
+    bottomText: 'For more content, Like and Share',
+    barColor: '#ffd23f',
+    textColor: '#1f1a10',
     overrides: {},
   };
 }
@@ -195,13 +195,13 @@ async function renderBrandedImage(srcBuffer, topText, bottomText, brand, ctx = {
     baseImg = sharp(srcBuffer).resize(w, h, { fit: 'cover' });
   } else {
     h = 760;
-    baseImg = sharp({ create: { width: w, height: h, channels: 3, background: { r: 22, g: 30, b: 48 } } });
+    baseImg = sharp({ create: { width: w, height: h, channels: 3, background: { r: 55, g: 72, b: 98 } } });
   }
 
   const style = ctx.style || brand.style || 'news_card';
-  const barH = Math.max(66, Math.round(h * 0.085));
-  const barColor = /^#[0-9a-f]{3,6}$/i.test(brand.barColor || '') ? brand.barColor : '#2563EB';
-  const textColor = /^#[0-9a-f]{3,6}$/i.test(brand.textColor || '') ? brand.textColor : '#FFFFFF';
+  const barH = Math.max(64, Math.round(h * 0.085));
+  const barColor = /^#[0-9a-f]{3,6}$/i.test(brand.barColor || '') ? brand.barColor : '#ffd23f';
+  const textColor = /^#[0-9a-f]{3,6}$/i.test(brand.textColor || '') ? brand.textColor : '#1f1a10';
   const badge = String(ctx.badge || '').trim().toUpperCase();
   const headline = String(ctx.headline || '').trim();
   const svgParts = [];
@@ -216,7 +216,7 @@ async function renderBrandedImage(srcBuffer, topText, bottomText, brand, ctx = {
     if (badge) {
       const bw = Math.min(w - 80, Math.max(180, badge.length * 19 + 48));
       const by = brand.showTop && topText ? barH + 22 : 28;
-      svgParts.push(`<rect x="34" y="${by}" width="${bw}" height="48" rx="10" fill="#EF4444"/><text x="${34 + bw / 2}" y="${by + 31}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#FFFFFF">${escXml(badge)}</text>`);
+      svgParts.push(`<rect x="34" y="${by}" width="${bw}" height="48" rx="10" fill="#dc2626"/><text x="${34 + bw / 2}" y="${by + 31}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="22" fill="#FFFFFF">${escXml(badge)}</text>`);
     }
     if (headline) {
       const lines = wrapLines(headline, 34, 3);
@@ -235,7 +235,7 @@ async function renderBrandedImage(srcBuffer, topText, bottomText, brand, ctx = {
     }
     if (badge) {
       const bw = Math.min(340, Math.max(150, badge.length * 17 + 44));
-      svgParts.push(`<rect x="${w - bw - 30}" y="28" width="${bw}" height="52" rx="26" fill="#0F172A"/><text x="${w - 30 - bw / 2}" y="62" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="22" fill="#FFFFFF">${escXml(badge)}</text>`);
+      svgParts.push(`<rect x="${w - bw - 30}" y="28" width="${bw}" height="52" rx="26" fill="#1e1a12"/><text x="${w - 30 - bw / 2}" y="62" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="22" fill="#ffd23f">${escXml(badge)}</text>`);
     }
   } else if (brand.showTop && topText) {
     svgParts.push(`<rect x="0" y="0" width="${w}" height="${barH}" fill="${barColor}"/><text x="${w / 2}" y="${Math.round(barH * 0.65)}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${Math.round(barH * 0.44)}" fill="${textColor}">${escXml(strCut(topText, 48))}</text>`);
@@ -688,7 +688,7 @@ app.get('/api/media', async (req, res) => {
   try {
     if (req.query.preview === '1') {
       const style = String(req.query.style || 'news_card');
-      const jpg = await renderBrandedImage(null, String(req.query.top || 'JavaGoat'), String(req.query.bot || 'For more updates, Like & Follow'), { showTop: req.query.showTop !== '0', style, barColor: String(req.query.bar || '#2563EB'), textColor: String(req.query.txt || '#FFFFFF') }, { style, badge: 'SPORTS', headline: 'Champions League Thriller Ends With Stoppage-Time Winner' });
+      const jpg = await renderBrandedImage(null, String(req.query.top || 'JavaGoat'), String(req.query.bot || 'For more content, Like and Share'), { showTop: req.query.showTop !== '0', style, barColor: String(req.query.bar || '#ffd23f'), textColor: String(req.query.txt || '#1f1a10') }, { style, badge: 'SPORTS', headline: 'Champions League Thriller Ends With Stoppage-Time Winner' });
       return res.set('Content-Type', 'image/jpeg').send(jpg);
     }
     if (req.query.proxy) {
@@ -827,7 +827,7 @@ app.post('/api/app', async (req, res) => {
   }
 });
 
-// ==================== FRONTEND HTML (DASHBOARD + YOUR IMAGE EDITOR) ====================
+// ==================== FRONTEND HTML (WARM GOLD THEME + ORIGINAL SVG ICONS + JAVAGOAT IMAGE EDITOR) ====================
 const HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -837,163 +837,200 @@ const HTML = `<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-:root{--primary:#2563EB;--primary-light:#60A5FA;--accent:#F59E0B;--danger:#EF4444;--dark:#0F172A;--light:#F8FAFC;--surface:#FFFFFF;--text:#1E293B;--text-muted:#64748B;--border:#E2E8F0;--bg:#f1f5f9;--shadow-sm:0 2px 4px rgba(15,23,42,.04);--shadow-md:0 4px 12px rgba(15,23,42,.08);--shadow-xl:0 24px 48px -12px rgba(15,23,42,.18);--transition:all .25s cubic-bezier(.4,0,.2,1)}
+:root{--bg:#f6f1e7;--card:#fff;--border:#ebe2d0;--text:#2b2518;--muted:#7a705d;--gold:#ffd23f;--gold-d:#d9ae1c;--gold-soft:#fff7d6;--shadow:0 8px 22px rgba(43,37,24,.06)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);min-height:100vh}
-a{color:inherit} code{background:#e2e8f0;padding:2px 6px;border-radius:6px;font-size:12px}
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at top right,#dbeafe,transparent 45%),var(--bg)}
-.login-card{background:#fff;border-radius:24px;padding:34px;width:min(400px,100%);box-shadow:var(--shadow-xl);border:1px solid var(--border)}
-.jg-logo{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:900;background:linear-gradient(135deg,var(--primary),var(--danger),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:inline-flex;align-items:center;gap:8px}
+body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100vh}
+a{color:inherit} code{background:#f3ecdc;padding:2px 6px;border-radius:6px;font-size:12px}
+
+/* Login (Original Warm Theme) */
+.login-wrap{min-height:100vh;display:grid;place-items:center;background:#f6f1e7;padding:18px}
+.login-card{background:#fff;border-radius:24px;padding:34px;width:min(395px,100%);box-shadow:0 14px 36px rgba(43,37,24,.08);border:1px solid #ece3d0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo{width:38px;height:38px;border-radius:12px;background:#1e1a12;color:#ffd23f;display:grid;place-items:center;font-weight:800;font-size:16px}
+.login-card h1{margin:0;font-size:26px}.login-card h1 u{text-decoration-color:#ffd23f;text-decoration-thickness:3px;text-underline-offset:4px}
+
+/* App Shell (Original Warm Theme) */
 .shell{display:none;min-height:100vh}.shell.on{display:flex}
-aside.jg-aside{width:240px;padding:16px 14px;background:#fff;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;flex-shrink:0}
-.nav-list{flex:1;overflow-y:auto;margin-top:12px}
-.nav-item{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:4px;cursor:pointer;border:1px solid transparent}
-.nav-item:hover{background:#f8fafc}.nav-item.on{background:#eff6ff;border-color:#bfdbfe;color:var(--primary)}
-.nico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:13px;flex-shrink:0}
-.nbadge{margin-left:auto;background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
+aside.jg-aside{width:236px;padding:16px 14px;background:#fffdf9;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;flex-shrink:0}
+.brand-row{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;text-decoration:none;cursor:pointer}
+.brand-badge{width:34px;height:34px;border-radius:10px;background:#1e1a12;color:var(--gold);display:grid;place-items:center;font-weight:800;font-size:14px}
+.brand-text{font-size:20px;font-weight:800}.brand-text u{text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:3px}
+.nav-list{flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:500;margin-bottom:3px;border:1px solid transparent;cursor:pointer}
+.nav-item:hover{background:#faf5ea}
+.nav-item.on{background:var(--gold-soft);border-color:#f2d265;font-weight:700}
+.nico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.nico svg{width:16px;height:16px}
+.nbadge{margin-left:auto;background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px}
 .side-foot{border-top:1px solid var(--border);padding-top:12px;margin-top:8px}
-.user-box{display:flex;align-items:center;gap:10px;padding:6px 4px 10px}
-.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
-.u-meta{min-width:0}.u-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u-mail{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk-pill{font-size:11px;color:var(--text-muted);text-align:center;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:5px}
+.user-box{display:flex;align-items:center;gap:10px;padding:6px 6px 10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+.u-meta{min-width:0}.u-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u-mail{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logout-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:10px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;font-weight:600}
+.tk-pill{font-size:11px;color:var(--muted);text-align:center;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:5px}
 .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
-main.jg-main{flex:1;padding:28px 32px;max-width:1200px;min-width:0}
+main.jg-main{flex:1;padding:28px 32px;max-width:1180px;min-width:0}
+
+/* Cards, Buttons, Inputs (Original Warm Theme) */
 .top-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
-h1{margin:0;font-size:28px}.mu{color:var(--text-muted);font-size:14px}
-.card{background:#fff;border-radius:20px;padding:20px;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.page-head{display:flex;align-items:center;gap:14px}
+h1{margin:0;font-size:28px}.mu{color:var(--muted);font-size:14px}.lnk{color:#9a6b00;font-weight:600}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--border)}
 .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
 .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:22px}
 .grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
 .grid-2-eq{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .stat-card{display:flex;align-items:center;gap:14px;padding:18px}
-.stat-ico{width:42px;height:42px;border-radius:12px;background:#eff6ff;color:var(--primary);display:grid;place-items:center;flex-shrink:0;font-size:18px}
-.stat-num{font-size:28px;font-weight:800;line-height:1.1}.stat-lbl{font-size:12px;color:var(--text-muted);margin-top:2px}
-.action-card{display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;transition:var(--transition)}
-.action-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
-.action-card h3{margin:0 0 3px;font-size:15px}.action-card p{margin:0;font-size:12.5px;color:var(--text-muted)}
-.btn{padding:.625rem 1.15rem;border:none;border-radius:10px;font-weight:700;cursor:pointer;transition:var(--transition);display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-size:.875rem;white-space:nowrap;font-family:inherit;text-decoration:none}
-.btn-primary{background:linear-gradient(135deg,var(--primary),#1D4ED8);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
-.btn-secondary{background:linear-gradient(135deg,var(--dark),#1E293B);color:#fff}
-.btn-accent{background:linear-gradient(135deg,var(--accent),#D97706);color:#fff}
-.btn-ghost{background:#fff;color:var(--text-muted);border:1px solid var(--border)}
-.btn-sm{padding:6px 12px;font-size:12px;border-radius:8px}.btn-block{width:100%}.btn-icon{width:40px;height:40px;padding:0;border-radius:10px}
-label.fl{display:block;font-size:12.5px;font-weight:700;color:#475569;margin:10px 0 5px}
-input[type=text],input[type=email],input[type=password],input[type=url],input[type=datetime-local],input[type=file],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:14px;background:#f8fafc;color:var(--text)}
+.stat-ico{width:42px;height:42px;border-radius:12px;background:var(--gold-soft);border:1px solid #f4dc7a;display:grid;place-items:center;flex-shrink:0;color:#b77900;font-size:18px}
+.stat-num{font-size:28px;font-weight:800;line-height:1.1}.stat-lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.action-card{display:flex;align-items:center;gap:14px;text-decoration:none;padding:16px 18px;cursor:pointer}
+.action-card h3{margin:0 0 3px;font-size:15px}.action-card p{margin:0;font-size:12.5px;color:var(--muted)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}.sec-head h2{margin:0;font-size:18px}
+.plat-card{position:relative;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.plat-card::after{content:'';position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pc,#ddd)}
+.plat-pill{position:absolute;top:12px;right:16px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#f5efe0;color:var(--muted);border:1px solid var(--border)}
+.plat-pill.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.plat-top{display:flex;align-items:flex-start;gap:14px;margin-top:6px}.plat-top h3{margin:0 0 4px;font-size:16px}.plat-top p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.4}
+.plat-foot{margin-top:auto;display:flex;justify-content:center;padding-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--gold);color:#211b0f;border:0;border-radius:11px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--gold-d);text-decoration:none;font-family:inherit}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}.btn.ghost{background:#f3ecdc;box-shadow:none}.btn.dark{background:#1e1a12;color:#ffd23f;box-shadow:none}.btn.block{width:100%}
+label.fl{display:block;font-size:12.5px;font-weight:700;color:#4f4635;margin:10px 0 5px}
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=datetime-local],input[type=file],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid #e2d8c3;border-radius:11px;font:inherit;font-size:14px;background:#fffdf9;color:var(--text)}
 .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ck{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:13.5px;cursor:pointer}.ck input{margin-top:3px}
 .acc-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px;margin:8px 0 12px}
-.acc-pick{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;background:#f8fafc;cursor:pointer}
-.acc-pick b{font-size:13px;display:block}.acc-pick small{font-size:11px;color:var(--text-muted)}
-.alert{padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:14px;font-weight:600;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;display:none}
+.acc-pick{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;background:#fffdf9;cursor:pointer}
+.acc-pick span.ap-meta{display:flex;flex-direction:column;min-width:0}.acc-pick b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-pick small{font-size:11px;color:var(--muted)}
+.av-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.av-img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:1px solid var(--border);background:#f3ecdc}
+.av-bdg{position:absolute;right:-3px;bottom:-3px;border-radius:50%;background:#fff;padding:1px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.alert{padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:14px;font-weight:500;border:1px solid #f0d77b;background:#fff7d6;display:none}
 .alert.err{background:#fee2e2;border-color:#fca5a5;color:#991b1b}.alert.show{display:block}
-.mode-tabs{display:inline-flex;background:#e2e8f0;padding:4px;border-radius:12px;gap:4px}
-.mode-tab{padding:8px 16px;border-radius:9px;border:0;background:transparent;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--text-muted)}
-.mode-tab.on{background:#fff;color:var(--primary);box-shadow:var(--shadow-sm)}
-.cat-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
-.cat-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:99px;background:#f8fafc;font-size:13px;font-weight:600;cursor:pointer}
-.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
-.news-item{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
-.news-item img{width:100%;height:120px;object-fit:cover;background:#e2e8f0}
-.news-item-b{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}.news-item-b h4{margin:0;font-size:13px;line-height:1.35}
-.bulk-row{display:grid;grid-template-columns:130px 1fr 220px;gap:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#f8fafc;margin-bottom:12px;align-items:start}
-.bulk-thumb{width:130px;height:130px;border-radius:11px;border:1px solid var(--border);background:#e2e8f0;overflow:hidden;display:grid;place-items:center}
-.bulk-thumb img{width:100%;height:100%;object-fit:cover}
+.steps{display:flex;flex-direction:column;gap:12px;margin:14px 0 18px}.step{display:flex;align-items:flex-start;gap:11px;font-size:13.5px;line-height:1.45}
+.step-num{width:24px;height:24px;border-radius:8px;background:var(--gold);font-weight:800;font-size:12px;display:grid;place-items:center;flex-shrink:0}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:12px;font-weight:600;cursor:pointer}
+.tbl-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:var(--muted)}
 .st-pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
 .st-ok{background:#dcfce7;color:#166534}.st-err{background:#fee2e2;color:#991b1b}.st-wait{background:#fef3c7;color:#92400e}
-.tbl-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border);font-size:13.5px}
-.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.sw{width:38px;height:36px;border-radius:10px;border:2px solid transparent;font-weight:800;font-size:13px;cursor:pointer;display:grid;place-items:center}.sw.on{border-color:#0f172a;transform:scale(1.06)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.sw{width:38px;height:36px;border-radius:10px;border:2px solid transparent;font-weight:800;font-size:13px;cursor:pointer;display:grid;place-items:center}.sw.on{border-color:#2b2518;transform:scale(1.06)}
+.empty-box{text-align:center;padding:34px 18px}.empty-ico{width:52px;height:52px;border-radius:14px;background:var(--gold);display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 4px 0 var(--gold-d);font-size:22px}
+.mode-tabs{display:inline-flex;background:#efe6d4;padding:4px;border-radius:12px;gap:4px}
+.mode-tab{padding:8px 16px;border-radius:9px;border:0;background:transparent;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.mode-tab.on{background:#fff;color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.cat-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.cat-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:99px;background:#fffdf9;font-size:13px;font-weight:600;cursor:pointer}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.news-item{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fffdf9;display:flex;flex-direction:column}
+.news-item img{width:100%;height:120px;object-fit:cover;background:#eee}
+.news-item-b{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}.news-item-b h4{margin:0;font-size:13px;line-height:1.35}
+.bulk-row{display:grid;grid-template-columns:130px 1fr 220px;gap:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fffdf9;margin-bottom:12px;align-items:start}
+.bulk-thumb{width:130px;height:130px;border-radius:11px;border:1px solid var(--border);background:#f3ecdc;overflow:hidden;display:grid;place-items:center}
+.bulk-thumb img{width:100%;height:100%;object-fit:cover}
 
-/* IMAGE EDITOR */
-.ie-overlay{position:fixed;inset:0;z-index:500;display:none;flex-direction:column;background:var(--light)}.ie-overlay.open{display:flex}
-.ie-header{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 1.25rem;height:66px;display:flex;align-items:center;justify-content:space-between;position:relative;flex-shrink:0}
-.ie-header::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--danger),var(--accent))}
+/* JAVAGOAT IMAGE EDITOR (YOUR CODE) */
+.ie-overlay{position:fixed;inset:0;z-index:500;display:none;flex-direction:column;background:#F8FAFC;font-family:'DM Sans',sans-serif;color:#1E293B}.ie-overlay.open{display:flex}
+.ie-header{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #E2E8F0;padding:0 1.25rem;height:66px;display:flex;align-items:center;justify-content:space-between;position:relative;flex-shrink:0}
+.ie-header::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#2563EB,#EF4444,#F59E0B)}
+.ie-logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,#2563EB,#EF4444,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:.5rem}
+.ie-btn{padding:.55rem 1rem;border:none;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-size:.85rem;font-family:inherit}
+.ie-btn-primary{background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff}
+.ie-btn-secondary{background:linear-gradient(135deg,#0F172A,#1E293B);color:#fff}
+.ie-btn-gold{background:var(--gold);color:#211b0f;box-shadow:0 2px 0 var(--gold-d);font-weight:800}
+.ie-btn-ghost{background:#fff;color:#64748B;border:1px solid #E2E8F0}
+.ie-btn-icon{width:38px;height:38px;padding:0}
 .ie-main{display:flex;flex:1;overflow:hidden;position:relative}
-.ie-sidebar{width:84px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:1rem 0;gap:.4rem;flex-shrink:0}
-.tool-btn{width:66px;height:62px;border:none;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);gap:5px;transition:var(--transition);font-size:.63rem;font-weight:700;text-transform:uppercase;position:relative}
-.tool-btn.active{background:var(--surface);color:var(--primary);box-shadow:var(--shadow-md)}
-.tool-btn.active::before{content:'';position:absolute;left:-9px;top:20%;height:60%;width:4px;background:linear-gradient(to bottom,var(--primary),var(--accent));border-radius:0 4px 4px 0}
+.ie-sidebar{width:84px;background:#fff;border-right:1px solid #E2E8F0;display:flex;flex-direction:column;align-items:center;padding:1rem 0;gap:.4rem;flex-shrink:0}
+.tool-btn{width:66px;height:62px;border:none;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#64748B;gap:5px;font-size:.63rem;font-weight:700;text-transform:uppercase;position:relative}
+.tool-btn.active{background:#fff;color:#2563EB;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+.tool-btn.active::before{content:'';position:absolute;left:-9px;top:20%;height:60%;width:4px;background:linear-gradient(to bottom,#2563EB,#F59E0B);border-radius:0 4px 4px 0}
 .tool-btn i{font-size:1.25rem}
-.panel-drawer{width:330px;background:var(--surface);border-right:1px solid var(--border);display:none;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.panel-drawer{width:330px;background:#fff;border-right:1px solid #E2E8F0;display:none;flex-direction:column;overflow-y:auto;flex-shrink:0}
 .panel-drawer.active{display:flex}
-.panel-header{padding:1.15rem 1.25rem;border-bottom:1px solid var(--border);font-weight:800;font-size:1rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surface);z-index:5}
+.panel-header{padding:1.15rem 1.25rem;border-bottom:1px solid #E2E8F0;font-weight:800;font-size:1rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:5}
 .close-panel-mobile{display:none;background:none;border:none;font-size:1.2rem;cursor:pointer}
 .panel-content{padding:1.25rem;padding-bottom:80px}.panel-section{margin-bottom:1.5rem}
-.panel-section-title{font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:.85rem;display:flex;align-items:center;gap:.5rem}
-.panel-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
-.canvas-area{flex:1;background-color:var(--light);position:relative;display:flex;flex-direction:column;overflow:hidden;background-image:radial-gradient(var(--border) 1.5px,transparent 1.5px);background-size:24px 24px}
+.panel-section-title{font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748B;margin-bottom:.85rem;display:flex;align-items:center;gap:.5rem}
+.panel-section-title::after{content:'';flex:1;height:1px;background:#E2E8F0}
+.canvas-area{flex:1;background-color:#F8FAFC;position:relative;display:flex;flex-direction:column;overflow:hidden;background-image:radial-gradient(#E2E8F0 1.5px,transparent 1.5px);background-size:24px 24px}
 .canvas-toolbar{height:56px;display:flex;align-items:center;padding:0 1.25rem;gap:.5rem;flex-shrink:0}
-.zoom-controls{display:flex;align-items:center;gap:.25rem;background:var(--surface);padding:.3rem;border-radius:12px;box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.zoom-controls{display:flex;align-items:center;gap:.25rem;background:#fff;padding:.3rem;border-radius:12px;box-shadow:0 2px 4px rgba(15,23,42,.04);border:1px solid #E2E8F0}
 .canvas-container{flex:1;overflow:auto;position:relative;display:flex;justify-content:center;align-items:center;padding:40px}
-.canvas-wrapper{position:relative;box-shadow:var(--shadow-xl);background:#fff;user-select:none;transform-origin:center center;border-radius:4px}
-.transform-controls{position:absolute;border:2px solid var(--primary);pointer-events:none;display:none;z-index:100;box-sizing:border-box}.transform-controls.active{display:block}
-.transform-handle{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--primary);border-radius:50%;pointer-events:auto;transform:translate(-50%,-50%)}
+.canvas-wrapper{position:relative;box-shadow:0 24px 48px -12px rgba(15,23,42,.18);background:#fff;user-select:none;transform-origin:center center;border-radius:4px}
+.transform-controls{position:absolute;border:2px solid #2563EB;pointer-events:none;display:none;z-index:100;box-sizing:border-box}.transform-controls.active{display:block}
+.transform-handle{position:absolute;width:14px;height:14px;background:#fff;border:2px solid #2563EB;border-radius:50%;pointer-events:auto;transform:translate(-50%,-50%)}
 .handle-nw{top:0;left:0;cursor:nwse-resize}.handle-ne{top:0;left:100%;cursor:nesw-resize}.handle-sw{top:100%;left:0;cursor:nesw-resize}.handle-se{top:100%;left:100%;cursor:nwse-resize}
-.rotate-handle{position:absolute;bottom:-42px;left:50%;transform:translateX(-50%);width:30px;height:30px;background:#fff;border:2px solid var(--primary);border-radius:50%;pointer-events:auto;cursor:grab;display:flex;align-items:center;justify-content:center;color:var(--primary);box-shadow:var(--shadow-md)}
-.text-editor-overlay{position:absolute;background:transparent;border:2px dashed var(--accent);outline:none;z-index:200;display:none;line-height:1.2;white-space:pre-wrap;word-wrap:break-word;align-items:center;justify-content:center;cursor:text}
-.context-menu{position:fixed;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid var(--border);box-shadow:var(--shadow-xl);border-radius:12px;padding:8px;min-width:200px;z-index:9999;display:none}
+.rotate-handle{position:absolute;bottom:-42px;left:50%;transform:translateX(-50%);width:30px;height:30px;background:#fff;border:2px solid #2563EB;border-radius:50%;pointer-events:auto;cursor:grab;display:flex;align-items:center;justify-content:center;color:#2563EB;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+.text-editor-overlay{position:absolute;background:transparent;border:2px dashed #F59E0B;outline:none;z-index:200;display:none;line-height:1.2;white-space:pre-wrap;word-wrap:break-word;align-items:center;justify-content:center;cursor:text}
+.context-menu{position:fixed;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid #E2E8F0;box-shadow:0 24px 48px -12px rgba(15,23,42,.18);border-radius:12px;padding:8px;min-width:200px;z-index:9999;display:none}
 .context-item{padding:9px 12px;cursor:pointer;font-size:.85rem;font-weight:500;display:flex;justify-content:space-between;align-items:center;border-radius:8px}
-.context-item:hover{background:var(--light);color:var(--primary)}
-.context-separator{height:1px;background:var(--border);margin:5px 0}
+.context-item:hover{background:#F8FAFC;color:#2563EB}
+.context-separator{height:1px;background:#E2E8F0;margin:5px 0}
 .template-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
-.template-card{aspect-ratio:1;border:2px solid transparent;border-radius:14px;cursor:pointer;overflow:hidden;position:relative;background:#fff;box-shadow:var(--shadow-sm)}
+.template-card{aspect-ratio:1;border:2px solid transparent;border-radius:14px;cursor:pointer;overflow:hidden;position:relative;background:#fff;box-shadow:0 2px 4px rgba(15,23,42,.04)}
 .template-card .template-label{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(15,23,42,.9),transparent);color:#fff;padding:1.2rem .6rem .6rem;font-size:.78rem;font-weight:700}
-.preset-card{padding:.85rem;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:#fff;margin-bottom:.65rem;display:flex;align-items:center;gap:.85rem}
-.preset-card i{font-size:1.2rem;color:var(--accent);background:rgba(245,158,11,.15);padding:10px;border-radius:10px}
+.preset-card{padding:.85rem;border:1px solid #E2E8F0;border-radius:12px;cursor:pointer;background:#fff;margin-bottom:.65rem;display:flex;align-items:center;gap:.85rem}
+.preset-card i{font-size:1.2rem;color:#F59E0B;background:rgba(245,158,11,.15);padding:10px;border-radius:10px}
 .slider-container{margin-bottom:1rem}.slider-container label{display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;margin-bottom:.4rem}
-.slider{width:100%;accent-color:var(--primary)}
+.slider{width:100%;accent-color:#2563EB}
 .color-row{display:flex;align-items:center;gap:.85rem;margin-bottom:1rem}
-.color-preview{width:38px;height:38px;border-radius:10px;border:2px solid var(--border);overflow:hidden;position:relative;cursor:pointer}
+.color-preview{width:38px;height:38px;border-radius:10px;border:2px solid #E2E8F0;overflow:hidden;position:relative;cursor:pointer}
 .color-preview input[type=color]{position:absolute;top:-50%;left:-50%;width:200%;height:200%;cursor:pointer;border:none;padding:0}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;font-weight:500}
-.toggle-switch{position:relative;width:46px;height:24px;background:var(--border);border-radius:12px;cursor:pointer}
-.toggle-switch.active{background:linear-gradient(135deg,var(--primary),var(--primary-light))}
-.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:var(--transition)}
+.toggle-switch{position:relative;width:46px;height:24px;background:#E2E8F0;border-radius:12px;cursor:pointer}
+.toggle-switch.active{background:linear-gradient(135deg,#2563EB,#60A5FA)}
+.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.25s}
 .toggle-switch.active::after{left:24px}
-.layer-item{display:flex;align-items:center;gap:.8rem;padding:.75rem;border-radius:10px;cursor:pointer;margin-bottom:.4rem;background:var(--light)}.layer-item.active{background:rgba(37,99,235,.1);color:var(--primary)}
+.layer-item{display:flex;align-items:center;gap:.8rem;padding:.75rem;border-radius:10px;cursor:pointer;margin-bottom:.4rem;background:#F8FAFC}.layer-item.active{background:rgba(37,99,235,.1);color:#2563EB}
 .gradient-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:.6rem}
-.gradient-preset{height:40px;border-radius:8px;cursor:pointer;border:2px solid transparent}.gradient-preset.active{border-color:var(--dark)}
-.shape-btn{border:2px solid var(--border);height:64px;border-radius:12px;background:#fff}
+.gradient-preset{height:40px;border-radius:8px;cursor:pointer;border:2px solid transparent}.gradient-preset.active{border-color:#0F172A}
+.shape-btn{border:2px solid #E2E8F0;height:64px;border-radius:12px;background:#fff}
+
 @media(max-width:900px){.grid-2,.grid-2-eq{grid-template-columns:1fr}.bulk-row{grid-template-columns:1fr}}
-@media(max-width:768px){.shell.on{display:block}aside.jg-aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--border)}.nav-list{display:flex;gap:6px;overflow-x:auto}.nav-item{white-space:nowrap}main.jg-main{padding:16px 14px}.ie-sidebar{order:3;width:100%;height:66px;flex-direction:row;border-right:0;border-top:1px solid var(--border);overflow-x:auto;padding:0 .5rem}.ie-main{flex-direction:column}.panel-drawer{position:fixed;bottom:66px;left:0;width:100%;max-height:48vh;z-index:600;border-radius:20px 20px 0 0}.close-panel-mobile{display:block}}
+@media(max-width:740px){.shell.on{display:block}aside.jg-aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--border);padding:12px}.nav-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.nav-item{white-space:nowrap;margin-bottom:0}.side-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}.logout-btn{width:auto;padding:7px 12px}main.jg-main{padding:18px 14px}.row-2{grid-template-columns:1fr}.ie-sidebar{order:3;width:100%;height:66px;flex-direction:row;border-right:0;border-top:1px solid #E2E8F0;overflow-x:auto;padding:0 .5rem}.ie-main{flex-direction:column}.panel-drawer{position:fixed;bottom:66px;left:0;width:100%;max-height:48vh;z-index:600;border-radius:20px 20px 0 0}.close-panel-mobile{display:block}}
 </style>
 </head>
 <body>
 
 <div class="login-wrap" id="loginWrap">
   <div class="login-card">
-    <div class="jg-logo" style="margin-bottom:6px"><i class="fas fa-layer-group"></i> JavaGoat</div>
-    <p class="mu" style="margin:0 0 18px">24/7 Cloud Auto-Posting + Built-In Image Editor</p>
+    <div class="brand"><div class="logo">JG</div><h1>Java<u>Goat</u></h1></div>
+    <p class="mu" style="margin:0 0 18px">Set it once, it posts 24/7.</p>
     <input id="em" type="email" placeholder="Email" style="margin-bottom:8px">
-    <input id="pw" type="password" placeholder="Password (6+ characters)" style="margin-bottom:10px">
-    <button class="btn btn-primary btn-block" onclick="authRun('in')">Sign in</button>
-    <button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="authRun('up')">Create account</button>
-    <button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="authGoogle()"><i class="fab fa-google" style="color:#EA4335"></i> Continue with Google</button>
-    <div id="authErr" style="color:var(--danger);font-size:13px;min-height:18px;margin-top:10px"></div>
+    <input id="pw" type="password" placeholder="Password (6+ characters)" style="margin-bottom:8px">
+    <button class="btn block" onclick="authRun('in')">Sign in</button>
+    <button class="btn ghost block" style="margin-top:8px" onclick="authRun('up')">Create account</button>
+    <button class="btn ghost block" style="margin-top:8px" onclick="authGoogle()">
+      <svg width="17" height="17" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/></svg>
+      Continue with Google
+    </button>
+    <div id="authErr" style="color:#c0392b;font-size:13px;min-height:18px;margin-top:10px"></div>
   </div>
 </div>
 
 <div class="shell" id="appShell">
   <aside class="jg-aside">
-    <div class="jg-logo" style="padding:4px 6px"><i class="fas fa-layer-group"></i> JavaGoat</div>
+    <div class="brand-row" onclick="goPage('home')"><span class="brand-badge">JG</span><span class="brand-text">Java<u>Goat</u></span></div>
     <div class="nav-list" id="navList"></div>
     <div class="side-foot">
       <div class="user-box"><div class="avatar" id="uAvatar">J</div><div class="u-meta"><div class="u-name" id="uName">JavaGoat</div><div class="u-mail" id="uMail"></div></div></div>
-      <button class="btn btn-ghost btn-block btn-sm" onclick="authOut()">Log out</button>
-      <div class="tk-pill"><span class="dot"></span> 24/7 Cloud Cron Ready</div>
+      <button class="logout-btn" onclick="authOut()">Log out</button>
+      <div class="tk-pill"><span class="dot"></span> 24/7 Cloud Cron Active</div>
     </div>
   </aside>
   <main class="jg-main"><div class="alert" id="globalAlert"></div><div id="pageRoot"></div></main>
 </div>
 
+<!-- JAVAGOAT IMAGE EDITOR (YOUR CODE) -->
 <div class="ie-overlay" id="ieModal">
   <header class="ie-header">
-    <div class="jg-logo" style="font-size:1.4rem"><i class="fas fa-layer-group" style="color:var(--primary)"></i><span>JavaGoat <small style="font-family:'DM Sans',sans-serif;font-size:.75rem;color:var(--text-muted);-webkit-text-fill-color:var(--text-muted)">Image Editor</small></span></div>
+    <div class="ie-logo"><i class="fas fa-layer-group" style="color:#2563EB"></i><span>javagoat</span></div>
     <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap">
-      <button class="btn btn-ghost btn-icon" id="undoBtn" title="Undo"><i class="fas fa-undo"></i></button>
-      <button class="btn btn-ghost btn-icon" id="redoBtn" title="Redo"><i class="fas fa-redo"></i></button>
-      <button class="btn btn-ghost btn-sm" onclick="closeImageEditor()">Close</button>
-      <button class="btn btn-accent btn-sm" id="ieUseInPostBtn" style="display:none" onclick="saveEditorToPost()"><i class="fas fa-check"></i> Save &amp; Use in Post</button>
-      <button class="btn btn-primary btn-sm" id="downloadBtn"><i class="fas fa-download"></i> <span>Export</span></button>
+      <button class="ie-btn ie-btn-ghost ie-btn-icon" id="undoBtn" title="Undo"><i class="fas fa-undo"></i></button>
+      <button class="ie-btn ie-btn-ghost ie-btn-icon" id="redoBtn" title="Redo"><i class="fas fa-redo"></i></button>
+      <button class="ie-btn ie-btn-ghost" onclick="closeImageEditor()">Close</button>
+      <button class="ie-btn ie-btn-gold" id="ieUseInPostBtn" style="display:none" onclick="saveEditorToPost()"><i class="fas fa-check"></i> Save &amp; Use in Post</button>
+      <button class="ie-btn ie-btn-primary" id="downloadBtn"><i class="fas fa-download"></i> <span>Export</span></button>
     </div>
   </header>
   <div class="ie-main">
@@ -1003,44 +1040,46 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
       <button class="tool-btn" data-target="text-panel"><i class="fas fa-font"></i><span>Text</span></button>
       <button class="tool-btn" data-target="elements-panel"><i class="fas fa-shapes"></i><span>Shapes</span></button>
       <button class="tool-btn" data-target="adjust-panel"><i class="fas fa-sliders-h"></i><span>Adjust</span></button>
-      <button class="tool-btn" data-target="ai-panel"><i class="fas fa-magic"></i><span>AI Tools</span></button>
+      <button class="tool-btn" data-target="ai-panel"><i class="fas fa-magic"></i><span>AI Designer</span></button>
       <button class="tool-btn" data-target="layers-panel" onclick="updateLayersList()"><i class="fas fa-layer-group"></i><span>Layers</span></button>
     </aside>
     <div class="panel-drawer active" id="sidePanel">
       <div class="panel-header"><span id="panelTitle">Upload &amp; Size</span><button class="close-panel-mobile" onclick="closePanel()"><i class="fas fa-chevron-down"></i></button></div>
-      <div id="common-properties" style="padding:1.1rem;background:var(--light);border-bottom:1px solid var(--border);display:none">
-        <div class="slider-container"><label><span>Opacity</span> <span id="opacityVal" style="color:var(--primary)">100%</span></label><input type="range" class="slider" id="opacitySlider" min="0" max="1" step="0.01" value="1" oninput="document.getElementById('opacityVal').innerText=Math.round(this.value*100)+'%'"></div>
+      <div id="common-properties" style="padding:1.1rem;background:#F8FAFC;border-bottom:1px solid #E2E8F0;display:none">
+        <div class="slider-container"><label><span>Opacity</span> <span id="opacityVal" style="color:#2563EB">100%</span></label><input type="range" class="slider" id="opacitySlider" min="0" max="1" step="0.01" value="1" oninput="document.getElementById('opacityVal').innerText=Math.round(this.value*100)+'%'"></div>
         <div class="panel-section-title">Shadow Effect</div>
         <div class="row-2"><div class="color-row" style="margin-bottom:0"><div class="color-preview"><input type="color" id="shadowColorInput" value="#000000"></div><span style="font-size:.82rem;font-weight:600">Color</span></div><div><input type="range" class="slider" id="shadowBlurInput" min="0" max="50" value="0" style="margin-top:10px"></div></div>
-        <div class="row-2" style="margin-top:10px"><div><label style="font-size:.75rem;color:var(--text-muted)">Offset X</label><input type="range" class="slider" id="shadowOffXInput" min="-50" max="50" value="0"></div><div><label style="font-size:.75rem;color:var(--text-muted)">Offset Y</label><input type="range" class="slider" id="shadowOffYInput" min="-50" max="50" value="0"></div></div>
+        <div class="row-2" style="margin-top:10px"><div><label style="font-size:.75rem;color:#64748B">Offset X</label><input type="range" class="slider" id="shadowOffXInput" min="-50" max="50" value="0"></div><div><label style="font-size:.75rem;color:#64748B">Offset Y</label><input type="range" class="slider" id="shadowOffYInput" min="-50" max="50" value="0"></div></div>
       </div>
       <div class="panel-content" id="upload-panel">
         <div class="panel-section">
-          <button class="btn btn-primary btn-block" id="uploadBtn" style="margin-bottom:10px"><i class="fas fa-image"></i> Upload Photo Layer</button>
+          <button class="ie-btn ie-btn-primary" style="width:100%;margin-bottom:10px" id="uploadBtn"><i class="fas fa-image"></i> Upload Image</button>
           <input type="file" id="imageUpload" accept="image/*" hidden>
-          <button class="btn btn-ghost btn-block btn-sm" onclick="setBgImagePrompt()"><i class="fas fa-link"></i> Load Background from URL</button>
+          <button class="ie-btn ie-btn-ghost" style="width:100%" onclick="setBgImagePrompt()"><i class="fas fa-link"></i> Load Background URL</button>
         </div>
         <div class="panel-section">
           <div class="panel-section-title">Canvas Size</div>
-          <div class="preset-card" onclick="resizeCanvas(1080,1080)"><i class="fab fa-instagram" style="color:var(--danger)"></i><div><b>Instagram / Square</b><br><small>1080 × 1080</small></div></div>
-          <div class="preset-card" onclick="resizeCanvas(1280,720)"><i class="fab fa-youtube"></i><div><b>YouTube / Landscape</b><br><small>1280 × 720</small></div></div>
-          <div class="preset-card" onclick="resizeCanvas(1080,1350)"><i class="fas fa-portrait" style="color:var(--primary)"></i><div><b>IG Portrait (4:5)</b><br><small>1080 × 1350</small></div></div>
-          <div class="preset-card" onclick="resizeCanvas(1080,1920)"><i class="fab fa-tiktok" style="color:var(--dark)"></i><div><b>Story / Reel</b><br><small>1080 × 1920</small></div></div>
-          <div class="preset-card" onclick="resizeCanvas(1200,630)"><i class="fab fa-facebook" style="color:var(--primary)"></i><div><b>Facebook / Link</b><br><small>1200 × 630</small></div></div>
+          <div class="preset-card" onclick="resizeCanvas(1080,1080)"><i class="fab fa-instagram" style="color:#EF4444"></i><div><b>Instagram</b><br><small>1080 x 1080</small></div></div>
+          <div class="preset-card" onclick="resizeCanvas(1280,720)"><i class="fab fa-youtube"></i><div><b>YouTube</b><br><small>1280 x 720</small></div></div>
+          <div class="preset-card" onclick="resizeCanvas(1080,1920)"><i class="fab fa-tiktok" style="color:#0F172A"></i><div><b>Story/Reel</b><br><small>1080 x 1920</small></div></div>
+          <div class="preset-card" onclick="resizeCanvas(1200,630)"><i class="fab fa-facebook" style="color:#2563EB"></i><div><b>Facebook</b><br><small>1200 x 630</small></div></div>
+          <div class="preset-card" onclick="resizeCanvas(1500,500)"><i class="fab fa-twitter" style="color:#60A5FA"></i><div><b>Twitter</b><br><small>1500 x 500</small></div></div>
         </div>
       </div>
       <div class="panel-content" id="templates-panel" style="display:none">
         <div class="panel-section">
-          <div class="panel-section-title">JavaGoat Layouts</div>
+          <div class="panel-section-title">Social Media &amp; News</div>
           <div class="template-grid">
             <div class="template-card" onclick="loadTemplate('news')"><div style="background:linear-gradient(135deg,#0f172a,#dc2626);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fas fa-newspaper"></i></div><div class="template-label">Breaking News</div></div>
-            <div class="template-card" onclick="loadTemplate('javagoat_brand')"><div style="background:linear-gradient(135deg,#2563EB,#F59E0B);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fas fa-certificate"></i></div><div class="template-label">Brand Overlay</div></div>
+            <div class="template-card" onclick="loadTemplate('javagoat_brand')"><div style="background:linear-gradient(135deg,#ffd23f,#2b2518);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fas fa-certificate"></i></div><div class="template-label">Brand Overlay</div></div>
+            <div class="template-card" onclick="loadTemplate('youtube')"><div style="background:linear-gradient(135deg,#EF4444,#991B1B);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fab fa-youtube"></i></div><div class="template-label">YouTube</div></div>
             <div class="template-card" onclick="loadTemplate('instagram')"><div style="background:linear-gradient(45deg,#F59E0B,#EF4444,#BE185D);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fab fa-instagram"></i></div><div class="template-label">Instagram</div></div>
+            <div class="template-card" onclick="loadTemplate('tiktok')"><div style="background:linear-gradient(135deg,#0F172A,#06B6D4,#E11D48);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fab fa-tiktok"></i></div><div class="template-label">TikTok</div></div>
             <div class="template-card" onclick="loadTemplate('business')"><div style="background:linear-gradient(135deg,#2563EB,#4338CA);height:100%;display:grid;place-items:center;color:#fff;font-size:2rem"><i class="fas fa-briefcase"></i></div><div class="template-label">Business</div></div>
           </div>
         </div>
         <div class="panel-section">
-          <div class="panel-section-title">Color Themes</div>
+          <div class="panel-section-title">Colors &amp; Gradients</div>
           <div class="template-grid">
             <div class="template-card" onclick="loadTemplate('gradient1')"><div style="background:linear-gradient(135deg,#6366F1,#A855F7);height:100%"></div><div class="template-label">Purple</div></div>
             <div class="template-card" onclick="loadTemplate('gradient2')"><div style="background:linear-gradient(135deg,#F59E0B,#EF4444);height:100%"></div><div class="template-label">Sunset</div></div>
@@ -1051,11 +1090,11 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
       </div>
       <div class="panel-content" id="text-panel" style="display:none">
         <div class="panel-section">
-          <button class="btn btn-primary btn-block" style="margin-bottom:8px" onclick="addText('Heading',72,true)"><i class="fas fa-heading"></i> Add 3D Heading</button>
-          <button class="btn btn-secondary btn-block" style="margin-bottom:8px" onclick="addText('Subheading',42)"><i class="fas fa-font"></i> Add Subheading</button>
-          <button class="btn btn-ghost btn-block" onclick="addText('Body text',26)"><i class="fas fa-paragraph"></i> Add Body Text</button>
+          <button class="ie-btn ie-btn-primary" style="width:100%;margin-bottom:8px" onclick="addText('Heading',72,true)"><i class="fas fa-heading"></i> Add 3D Heading</button>
+          <button class="ie-btn ie-btn-secondary" style="width:100%;margin-bottom:8px" onclick="addText('Subheading',42)"><i class="fas fa-font"></i> Add Subheading</button>
+          <button class="ie-btn ie-btn-ghost" style="width:100%" onclick="addText('Body text',26)"><i class="fas fa-paragraph"></i> Add Body Text</button>
         </div>
-        <div id="text-properties" style="display:none;border-top:1px dashed var(--border);padding-top:1rem">
+        <div id="text-properties" style="display:none;border-top:1px dashed #E2E8F0;padding-top:1rem">
           <div class="panel-section-title">Text Style</div>
           <div class="slider-container"><label><span>Font Size</span></label><input type="range" class="slider" id="fontSizeSlider" min="10" max="200" value="40"></div>
           <div style="margin-bottom:1rem"><label class="fl">Font Family</label><select id="fontSelect"><option value="DM Sans">DM Sans</option><option value="Fraunces">Fraunces</option><option value="Arial">Arial</option><option value="Impact">Impact</option><option value="Georgia">Georgia</option><option value="Courier New">Courier New</option></select></div>
@@ -1080,15 +1119,15 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
         <div class="panel-section">
           <div class="panel-section-title">Basic Shapes</div>
           <div class="grid-3">
-            <button class="btn btn-ghost shape-btn" onclick="addShape('rectangle')"><i class="far fa-square" style="font-size:1.5rem"></i></button>
-            <button class="btn btn-ghost shape-btn" onclick="addShape('circle')"><i class="far fa-circle" style="font-size:1.5rem"></i></button>
-            <button class="btn btn-ghost shape-btn" onclick="addShape('triangle')"><i class="fas fa-play" style="font-size:1.3rem;transform:rotate(-90deg)"></i></button>
-            <button class="btn btn-ghost shape-btn" onclick="addShape('line')"><i class="fas fa-minus" style="font-size:1.5rem"></i></button>
-            <button class="btn btn-ghost shape-btn" onclick="addShape('star')"><i class="far fa-star" style="font-size:1.5rem"></i></button>
-            <button class="btn btn-ghost shape-btn" onclick="addShape('heart')"><i class="far fa-heart" style="font-size:1.5rem"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('rectangle')"><i class="far fa-square" style="font-size:1.5rem"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('circle')"><i class="far fa-circle" style="font-size:1.5rem"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('triangle')"><i class="fas fa-play" style="font-size:1.3rem;transform:rotate(-90deg)"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('line')"><i class="fas fa-minus" style="font-size:1.5rem"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('star')"><i class="far fa-star" style="font-size:1.5rem"></i></button>
+            <button class="ie-btn ie-btn-ghost shape-btn" onclick="addShape('heart')"><i class="far fa-heart" style="font-size:1.5rem"></i></button>
           </div>
         </div>
-        <div id="shape-properties" style="display:none;border-top:1px dashed var(--border);padding-top:1rem">
+        <div id="shape-properties" style="display:none;border-top:1px dashed #E2E8F0;padding-top:1rem">
           <div class="panel-section-title">Shape Style</div>
           <div class="color-row"><div class="color-preview"><input type="color" id="shapeFill" value="#2563EB"></div><span style="font-size:.85rem;font-weight:600">Fill Color</span></div>
           <div class="color-row"><div class="color-preview"><input type="color" id="shapeStroke" value="#000000"></div><span style="font-size:.85rem;font-weight:600">Border Color</span></div>
@@ -1096,20 +1135,20 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
         </div>
       </div>
       <div class="panel-content" id="ai-panel" style="display:none">
-        <div class="panel-section"><div class="panel-section-title">Background Remover</div><p style="font-size:.8rem;color:var(--text-muted);margin-bottom:.75rem">Select an image layer, then remove its background using Remove.bg (optional key in Settings).</p><button class="btn btn-secondary btn-block" id="removeBgBtn" onclick="removeBackgroundAI()"><i class="fas fa-eraser"></i> Remove Background</button></div>
-        <div class="panel-section" style="border-top:1px dashed var(--border);padding-top:1rem"><div class="panel-section-title">AI Image Generator</div><textarea id="aiPrompt" style="min-height:80px;margin-bottom:10px" placeholder="A futuristic tech studio with glowing neon highlights..."></textarea><button class="btn btn-primary btn-block" id="generateAiBtn" onclick="generateImageAI()"><i class="fas fa-paint-brush"></i> Generate AI Image</button></div>
+        <div class="panel-section"><div class="panel-section-title">Background Remover</div><p style="font-size:.8rem;color:#64748B;margin-bottom:.75rem">Select an image layer first (add Remove.bg key in Settings).</p><button class="ie-btn ie-btn-secondary" style="width:100%" id="removeBgBtn" onclick="removeBackgroundAI()"><i class="fas fa-eraser"></i> Remove Background</button></div>
+        <div class="panel-section" style="border-top:1px dashed #E2E8F0;padding-top:1rem"><div class="panel-section-title">AI Image Generator</div><textarea id="aiPrompt" style="min-height:80px;margin-bottom:10px" placeholder="A futuristic city at sunset with flying cars..."></textarea><button class="ie-btn ie-btn-primary" style="width:100%" id="generateAiBtn" onclick="generateImageAI()"><i class="fas fa-paint-brush"></i> Generate AI Image</button></div>
       </div>
       <div class="panel-content" id="layers-panel" style="display:none"><div class="panel-section-title">Canvas Layers</div><div id="layersContainer"></div></div>
       <div class="panel-content" id="adjust-panel" style="display:none">
         <div class="panel-section"><div class="panel-section-title">Image Filters</div><div class="slider-container"><label><span>Brightness</span></label><input type="range" class="slider" id="brightness" min="0" max="200" value="100"></div><div class="slider-container"><label><span>Contrast</span></label><input type="range" class="slider" id="contrast" min="0" max="200" value="100"></div><div class="slider-container"><label><span>Saturation</span></label><input type="range" class="slider" id="saturation" min="0" max="200" value="100"></div><div class="slider-container"><label><span>Blur (px)</span></label><input type="range" class="slider" id="blur" min="0" max="10" value="0" step="0.5"></div></div>
-        <div class="panel-section" style="border-top:1px dashed var(--border);padding-top:1rem"><div class="panel-section-title">Export Options</div><div class="toggle-row"><span>Transparent Background</span><div class="toggle-switch" id="transparentBgToggle"></div></div><label class="fl">Format</label><select id="exportFormat"><option value="png">PNG (High Quality)</option><option value="jpg">JPG (Compressed)</option><option value="webp">WebP (Modern)</option></select></div>
+        <div class="panel-section" style="border-top:1px dashed #E2E8F0;padding-top:1rem"><div class="panel-section-title">Export Options</div><div class="toggle-row"><span>Transparent Background</span><div class="toggle-switch" id="transparentBgToggle"></div></div><label class="fl">Format</label><select id="exportFormat"><option value="png">PNG (High Quality)</option><option value="jpg">JPG (Compressed)</option><option value="webp">WebP (Modern)</option></select></div>
       </div>
     </div>
     <div class="canvas-area">
       <div class="canvas-toolbar">
-        <div class="zoom-controls"><button class="btn btn-ghost btn-icon" style="border:none" onclick="state.zoom=Math.max(0.1,state.zoom-0.1);updateZoom()"><i class="fas fa-minus"></i></button><button class="btn btn-ghost btn-sm" style="border:none;font-weight:700" onclick="state.zoom=0.5;updateZoom()"><span id="zoomLevel">50%</span></button><button class="btn btn-ghost btn-icon" style="border:none" onclick="state.zoom=Math.min(3,state.zoom+0.1);updateZoom()"><i class="fas fa-plus"></i></button></div>
+        <div class="zoom-controls"><button class="ie-btn ie-btn-ghost ie-btn-icon" style="border:none" onclick="state.zoom=Math.max(0.1,state.zoom-0.1);updateZoom()"><i class="fas fa-minus"></i></button><button class="ie-btn ie-btn-ghost" style="border:none;font-weight:700" onclick="state.zoom=0.5;updateZoom()"><span id="zoomLevel">50%</span></button><button class="ie-btn ie-btn-ghost ie-btn-icon" style="border:none" onclick="state.zoom=Math.min(3,state.zoom+0.1);updateZoom()"><i class="fas fa-plus"></i></button></div>
         <div style="flex:1"></div>
-        <button class="btn btn-ghost btn-icon" style="color:var(--danger)" onclick="deleteSelected()" title="Delete Layer"><i class="fas fa-trash-alt"></i></button>
+        <button class="ie-btn ie-btn-ghost ie-btn-icon" style="color:#EF4444" onclick="deleteSelected()" title="Delete Layer"><i class="fas fa-trash-alt"></i></button>
       </div>
       <div class="canvas-container"><div class="canvas-wrapper" id="canvasWrapper"><canvas id="mainCanvas" width="1080" height="1080"></canvas><div class="text-editor-overlay" id="textEditor" contenteditable="true" spellcheck="false"></div><div class="transform-controls" id="transformControls"><div class="transform-handle handle-nw" data-handle="nw"></div><div class="transform-handle handle-ne" data-handle="ne"></div><div class="transform-handle handle-sw" data-handle="sw"></div><div class="transform-handle handle-se" data-handle="se"></div><div class="rotate-handle" id="rotateHandle"><i class="fas fa-sync-alt" style="font-size:.8rem"></i></div></div></div></div>
     </div>
@@ -1124,7 +1163,7 @@ input[type=text],input[type=email],input[type=password],input[type=url],input[ty
   <div class="context-separator"></div>
   <div class="context-item" onclick="duplicateObject()"><span><i class="fas fa-copy"></i> Duplicate</span></div>
   <div class="context-separator"></div>
-  <div class="context-item" style="color:var(--danger)" onclick="deleteSelected()"><span><i class="fas fa-trash"></i> Delete</span></div>
+  <div class="context-item" style="color:#EF4444" onclick="deleteSelected()"><span><i class="fas fa-trash"></i> Delete</span></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1143,28 +1182,67 @@ firebase.initializeApp(FB_CFG);
 const auth = firebase.auth();
 
 const PLATFORMS = {
-  facebook:  { title:'Facebook Page', short:'Facebook', color:'#1877F2', desc:'Post to your Facebook Page with a System User token.', fields:[{k:'page',l:'Page ID',ph:'Numeric Page ID'},{k:'token',l:'System User token',ph:'EAA...',type:'password'}], steps:['Create a Business app at developers.facebook.com.','Generate System User token with pages_show_list, pages_read_engagement, pages_manage_posts.'] },
-  instagram: { title:'Instagram', short:'Instagram', color:'#E1306C', desc:'Business or Creator account via Meta Graph API.', fields:[{k:'ig',l:'Instagram Business ID',ph:'178414...'},{k:'token',l:'Access token',ph:'EAA...',type:'password'}], steps:['Link IG Business account to your Facebook Page.','Use token with instagram_basic & instagram_content_publish (image required).'] },
-  twitter:   { title:'X (Twitter)', short:'X', color:'#14171A', desc:'Post via X API v2 using OAuth 1.0a keys.', fields:[{k:'api_key',l:'API Key',ph:'Consumer Key'},{k:'api_secret',l:'API Secret',ph:'Consumer Secret',type:'password'},{k:'access_token',l:'Access Token',ph:'Access Token'},{k:'access_secret',l:'Access Secret',ph:'Access Secret',type:'password'}], steps:['Create an app at developer.x.com with Read and write permissions.','Paste all 4 OAuth 1.0a keys.'] },
-  pinterest: { title:'Pinterest', short:'Pinterest', color:'#E60023', desc:'Publish Pins to a board via Pinterest API v5.', fields:[{k:'board_id',l:'Board ID',ph:'Board ID'},{k:'token',l:'Access token',ph:'pina_...',type:'password'}], steps:['Create an app at developers.pinterest.com with boards:read and pins:write.'] },
-  telegram:  { title:'Telegram', short:'Telegram', color:'#26A5E4', desc:'Post to Telegram channels/groups via Bot API.', fields:[{k:'chat_id',l:'Channel / Chat ID',ph:'@channel or -100...'},{k:'bot_token',l:'Bot Token',ph:'123456:AA...',type:'password'}], steps:['Create a bot via @BotFather and add it as Admin to your channel.'] },
-  linkedin:  { title:'LinkedIn', short:'LinkedIn', color:'#0A66C2', desc:'Share updates and links to LinkedIn via UGC API.', fields:[{k:'author_urn',l:'Person or Organization URN',ph:'urn:li:person:xxxx'},{k:'token',l:'OAuth Access Token',ph:'AQ...',type:'password'}], steps:['Create a LinkedIn app with Share on LinkedIn and w_member_social scope.'] }
+  facebook:  { title:'Facebook Page', short:'Facebook', color:'#1877F2', desc:'Post to your Facebook Page with a System User token.', fields:[{k:'page',l:'Page ID',ph:'Numeric Page ID'},{k:'token',l:'System User token',ph:'EAA...',type:'password'}], steps:['Create a Business app at <b>developers.facebook.com</b>.','In <b>business.facebook.com &rarr; Settings &rarr; Users &rarr; System users</b>, add an Admin system user and assign your App and Page.','Generate a never-expiring token with <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>.'] },
+  instagram: { title:'Instagram', short:'Instagram', color:'#E1306C', desc:'Business or Creator account through your Meta app.', fields:[{k:'ig',l:'Instagram Business ID',ph:'178414...'},{k:'token',l:'Access token',ph:'EAA...',type:'password'}], steps:['Link your Instagram Business/Creator account to a Facebook Page.','Use your Meta System User token with <code>instagram_basic</code> and <code>instagram_content_publish</code>. (Image required per post.)'] },
+  twitter:   { title:'X (Twitter)', short:'X', color:'#14171A', desc:'Post via X API v2 using OAuth 1.0a keys.', fields:[{k:'api_key',l:'API Key',ph:'Consumer Key'},{k:'api_secret',l:'API Secret',ph:'Consumer Secret',type:'password'},{k:'access_token',l:'Access Token',ph:'Access Token'},{k:'access_secret',l:'Access Secret',ph:'Access Secret',type:'password'}], steps:['Create an app at <b>developer.x.com</b> with <b>Read and write</b> permissions.','Paste all 4 OAuth 1.0a keys from <b>Keys and tokens</b>.'] },
+  pinterest: { title:'Pinterest', short:'Pinterest', color:'#E60023', desc:'Publish Pins to a board via Pinterest API v5.', fields:[{k:'board_id',l:'Board ID',ph:'Board ID'},{k:'token',l:'Access token',ph:'pina_...',type:'password'}], steps:['Create an app at <b>developers.pinterest.com</b> with <code>boards:read</code> and <code>pins:write</code>.','Paste your Board ID and token. (Image required per Pin.)'] },
+  telegram:  { title:'Telegram', short:'Telegram', color:'#26A5E4', desc:'Post to Telegram channels/groups via Bot API.', fields:[{k:'chat_id',l:'Channel / Chat ID',ph:'@channel or -100...'},{k:'bot_token',l:'Bot Token',ph:'123456:AA...',type:'password'}], steps:['Create a bot via <b>@BotFather</b> and add it as Admin to your channel.'] },
+  linkedin:  { title:'LinkedIn', short:'LinkedIn', color:'#0A66C2', desc:'Share updates and links to LinkedIn via UGC API.', fields:[{k:'author_urn',l:'Person ID or Organization URN',ph:'urn:li:person:xxxx'},{k:'token',l:'OAuth Access Token',ph:'AQ...',type:'password'}], steps:['Create an app in LinkedIn Developer Portal with <b>Share on LinkedIn</b>.','Paste your Author URN and OAuth token with <code>w_member_social</code>.'] }
 };
+
+function navSvg(name) {
+  var icons = {
+    home: {bg:'#f59e0b', svg:'<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>'},
+    new: {bg:'#2563eb', svg:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'},
+    editor: {bg:'#7c3aed', svg:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'},
+    auto: {bg:'#f97316', svg:'<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>'},
+    news: {bg:'#dc2626', svg:'<path d="M4 5h16a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z"/><path d="M7 9h6M7 13h10M7 17h10"/>'},
+    website: {bg:'#16a34a', svg:'<path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="#fff"/>'},
+    gemini: {bg:'#0ea5e9', svg:'<path d="M12 3l2.2 6.2L20 12l-5.8 2.8L12 21l-2.2-6.2L4 12l5.8-2.8L12 3z"/>'},
+    branding: {bg:'#ec4899', svg:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/>'},
+    posts: {bg:'#3b82f6', svg:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'},
+    accounts: {bg:'#475569', svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'},
+    notifications: {bg:'#d97706', svg:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'},
+    settings: {bg:'#64748b', svg:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'}
+  };
+  var d = icons[name] || icons.home;
+  return '<span class="nico" style="background:' + d.bg + '"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + d.svg + '</svg></span>';
+}
+
+function platformSvg(type, size) {
+  size = size || 44;
+  if (type === 'facebook') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#1877F2"/><path fill="#fff" d="M26.5 39V25.5h4.5l.7-5.2h-5.2v-3.3c0-1.5.4-2.5 2.6-2.5h2.8V9.8c-.5-.1-2.2-.2-4.1-.2-4 0-6.8 2.5-6.8 7v3.7h-4.6v5.2H21V39h5.5z"/></svg>';
+  if (type === 'instagram') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><defs><linearGradient id="igG" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#feda75"/><stop offset="30%" stop-color="#fa7e1e"/><stop offset="65%" stop-color="#d62976"/><stop offset="100%" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="13" fill="url(#igG)"/><rect x="11" y="11" width="26" height="26" rx="7.5" fill="none" stroke="#fff" stroke-width="2.8"/><circle cx="24" cy="24" r="6" fill="none" stroke="#fff" stroke-width="2.8"/><circle cx="32" cy="16" r="1.8" fill="#fff"/></svg>';
+  if (type === 'twitter') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#14171A"/><path fill="#fff" d="M26.2 21.8L34.7 12h-2l-7.4 8.5L19.4 12h-6.8l8.9 12.8L12.6 35h2l7.8-9 6.2 9h6.8l-9.2-13.2zm-2.8 3.2l-.9-1.3-7.1-10.1h3.1l5.8 8.2.9 1.3 7.5 10.6h-3.1l-6.2-8.7z"/></svg>';
+  if (type === 'pinterest') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#E60023"/><path fill="#fff" d="M24.4 12.2c-6.8 0-10.3 4.8-10.3 8.9 0 2.4.9 4.6 2.9 5.4.3.1.6 0 .7-.4l.4-1.5c.1-.4 0-.5-.2-.8-.6-.7-1-1.6-1-2.9 0-3.7 2.8-7 7.2-7 3.9 0 6.1 2.4 6.1 5.6 0 4.2-1.9 7.8-4.7 7.8-1.5 0-2.7-1.3-2.3-2.9.4-1.8 1.3-3.8 1.3-5.1 0-1.2-.6-2.2-1.9-2.2-1.5 0-2.8 1.6-2.8 3.7 0 1.4.5 2.3.5 2.3l-1.9 8c-.5 2.1-.1 4.7 0 5 .1.2.3.2.4.1.2-.2 2.2-2.7 2.9-5.2l1.1-4.3c.5 1 2.1 1.9 3.8 1.9 5 0 8.4-4.5 8.4-10.6 0-4.6-3.9-8.8-10.6-8.8z"/></svg>';
+  if (type === 'telegram') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#26A5E4"/><path fill="#fff" d="M34.2 14.5l-4.2 19.8c-.3 1.4-1.1 1.7-2.3 1.1l-6.3-4.7-3 2.9c-.3.3-.6.6-1.3.6l.5-6.4 11.7-10.6c.5-.5-.1-.7-.8-.3L14.1 26l-6.2-1.9c-1.4-.4-1.4-1.4.3-2l24.2-9.3c1.1-.4 2.1.3 1.8 1.7z"/></svg>';
+  if (type === 'linkedin') return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="12" fill="#0A66C2"/><path fill="#fff" d="M15.5 19.5h4.2V34h-4.2zm2.1-6.8a2.45 2.45 0 1 1 0 4.9 2.45 2.45 0 0 1 0-4.9zM22.4 19.5h4v2h.1c.6-1.1 2-2.3 4.1-2.3 4.4 0 5.2 2.9 5.2 6.7V34h-4.2v-6.9c0-1.6 0-3.7-2.3-3.7s-2.6 1.8-2.6 3.6V34h-4.3V19.5z"/></svg>';
+  return '';
+}
+
+function accAvatar(a, size) {
+  size = size || 32;
+  var type = (a && a.type) || 'facebook', av = (a && a.avatar) || '', bs = Math.max(13, Math.round(size * 0.44));
+  if (av) {
+    return '<span class="av-wrap" style="width:'+size+'px;height:'+size+'px"><img src="'+esc(av)+'" class="av-img" alt="" onerror="this.style.display=\\'none\\'"><span class="av-bdg" style="width:'+bs+'px;height:'+bs+'px">'+platformSvg(type, bs)+'</span></span>';
+  }
+  return '<span class="av-wrap" style="width:'+size+'px;height:'+size+'px">' + platformSvg(type, size) + '</span>';
+}
 
 let APP = null, CUR_PAGE = 'home', BULK_ROWS = [], LAST_NEWS = [], SINGLE_IMG_URL = '';
 
 const NAV_ITEMS = [
-  { id:'home', label:'Home', icon:'fa-home', bg:'#f59e0b' },
-  { id:'new', label:'New post', icon:'fa-pen', bg:'#2563eb' },
-  { id:'editor', label:'Image Editor', icon:'fa-palette', bg:'#7c3aed' },
-  { id:'auto', label:'Auto post', icon:'fa-bolt', bg:'#f97316' },
-  { id:'website', label:'My website', icon:'fa-rss', bg:'#16a34a' },
-  { id:'gemini', label:'Gemini', icon:'fa-magic', bg:'#0ea5e9' },
-  { id:'branding', label:'Branding', icon:'fa-certificate', bg:'#ec4899' },
-  { id:'posts', label:'Posts', icon:'fa-list', bg:'#3b82f6' },
-  { id:'accounts', label:'Accounts', icon:'fa-link', bg:'#475569' },
-  { id:'notifications', label:'Notifications', icon:'fa-bell', bg:'#d97706' },
-  { id:'settings', label:'Settings', icon:'fa-cog', bg:'#64748b' }
+  { id:'home', label:'Home' },
+  { id:'new', label:'New post' },
+  { id:'editor', label:'Image Editor' },
+  { id:'auto', label:'Auto post' },
+  { id:'website', label:'My website' },
+  { id:'gemini', label:'Gemini' },
+  { id:'branding', label:'Branding' },
+  { id:'posts', label:'Posts' },
+  { id:'accounts', label:'Accounts' },
+  { id:'notifications', label:'Notifications' },
+  { id:'settings', label:'Settings' }
 ];
 
 function esc(s) { return String(s||'').replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
@@ -1229,8 +1307,7 @@ function renderNav() {
   var nc = Object.keys(APP && APP.notifications ? APP.notifications : {}).length;
   document.getElementById('navList').innerHTML = NAV_ITEMS.map(function(n) {
     return '<div class="nav-item' + (CUR_PAGE === n.id ? ' on' : '') + '" onclick="goPage(\\'' + n.id + '\\')">'
-      + '<span class="nico" style="background:' + n.bg + '"><i class="fas ' + n.icon + '"></i></span>'
-      + '<span>' + n.label + '</span>'
+      + navSvg(n.id) + '<span>' + n.label + '</span>'
       + (n.id === 'notifications' && nc > 0 ? '<span class="nbadge">' + nc + '</span>' : '')
       + '</div>';
   }).join('');
@@ -1238,10 +1315,10 @@ function renderNav() {
 
 function accCheckboxesHtml(prefix) {
   var accs = Object.entries(APP.accounts || {});
-  if (!accs.length) return '<p class="mu">No accounts yet. <a href="javascript:goPage(\\'accounts\\')" style="color:var(--primary);font-weight:700">Add one</a>.</p>';
+  if (!accs.length) return '<p class="mu" style="margin:6px 0">No accounts yet. <a href="javascript:goPage(\\'accounts\\')" class="lnk">Add one</a>.</p>';
   return '<div class="acc-picks">' + accs.map(function(pair) {
     var id = pair[0], a = pair[1];
-    return '<label class="acc-pick"><input type="checkbox" name="' + prefix + '[]" value="' + esc(id) + '"><div><b>' + esc(a.name) + '</b><small>' + esc((PLATFORMS[a.type] && PLATFORMS[a.type].short) || a.type) + '</small></div></label>';
+    return '<label class="acc-pick"><input type="checkbox" name="' + prefix + '[]" value="' + esc(id) + '">' + accAvatar(a, 28) + '<span class="ap-meta"><b>' + esc(a.name) + '</b><small>' + esc((PLATFORMS[a.type] && PLATFORMS[a.type].short) || a.type) + '</small></span></label>';
   }).join('') + '</div>';
 }
 
@@ -1256,44 +1333,52 @@ function renderPage() {
 
   if (CUR_PAGE === 'home') {
     var dn = APP.name || APP.email.split('@')[0] || 'User';
-    root.innerHTML = '<div class="top-bar"><div><h1>Hi ' + esc(dn) + '</h1><div class="mu">24/7 Cloud Automation on Vercel — runs even when tabs are closed.</div></div><button class="btn btn-primary" onclick="goPage(\\'new\\')">+ New post</button></div>'
+    var platHtml = Object.entries(PLATFORMS).map(function(e) {
+      var t = e[0], info = e[1];
+      var cnt = Object.values(accs).filter(function(a){ return a.type === t; }).length;
+      return '<div class="card plat-card" style="--pc:' + info.color + '"><span class="plat-pill' + (cnt ? ' ok' : '') + '">' + (cnt ? cnt + ' added' : 'Not added') + '</span><div class="plat-top">' + platformSvg(t, 44) + '<div><h3>' + esc(info.title) + '</h3><p>' + esc(info.desc) + '</p></div></div><div class="plat-foot"><button class="btn sm" onclick="goPage(\\'accounts\\');setTimeout(function(){openAccForm(\\'' + t + '\\');},30)">' + (cnt ? 'Manage &rarr;' : 'Add &rarr;') + '</button></div></div>';
+    }).join('');
+
+    root.innerHTML = '<div class="top-bar"><div><h1>Hi ' + esc(dn) + '</h1><div class="mu">Here is how your 24/7 posts are doing.</div></div><button class="btn" onclick="goPage(\\'new\\')">+ New post</button></div>'
       + '<div class="grid-4">'
-      + '<div class="card stat-card"><div class="stat-ico"><i class="fas fa-link"></i></div><div><div class="stat-num">' + Object.keys(accs).length + '</div><div class="stat-lbl">Accounts</div></div></div>'
-      + '<div class="card stat-card"><div class="stat-ico"><i class="fas fa-clock"></i></div><div><div class="stat-num">' + wait + '</div><div class="stat-lbl">Waiting (' + activeJobs + ' 24/7 jobs)</div></div></div>'
-      + '<div class="card stat-card"><div class="stat-ico"><i class="fas fa-paper-plane"></i></div><div><div class="stat-num">' + sent + '</div><div class="stat-lbl">Sent (30 days)</div></div></div>'
-      + '<div class="card stat-card"><div class="stat-ico"><i class="fas fa-exclamation-triangle"></i></div><div><div class="stat-num">' + fail + '</div><div class="stat-lbl">Failed (30 days)</div></div></div>'
+      + '<div class="card stat-card"><div class="stat-ico">&#128279;</div><div><div class="stat-num">' + Object.keys(accs).length + '</div><div class="stat-lbl">Accounts added</div></div></div>'
+      + '<div class="card stat-card"><div class="stat-ico">&#9201;</div><div><div class="stat-num">' + wait + '</div><div class="stat-lbl">Posts waiting (' + activeJobs + ' auto)</div></div></div>'
+      + '<div class="card stat-card"><div class="stat-ico">&#9992;</div><div><div class="stat-num">' + sent + '</div><div class="stat-lbl">Sent, last 30 days</div></div></div>'
+      + '<div class="card stat-card"><div class="stat-ico">&#9888;</div><div><div class="stat-num">' + fail + '</div><div class="stat-lbl">Failed, last 30 days</div></div></div>'
       + '</div>'
       + '<div class="grid-4">'
-      + '<div class="card action-card" onclick="goPage(\\'new\\')"><span class="nico" style="background:#2563eb"><i class="fas fa-pen"></i></span><div><h3>Image Editor Post</h3><p>Edit photos & post or schedule</p></div></div>'
-      + '<div class="card action-card" onclick="goPage(\\'new\\');setTimeout(function(){switchNewTab(\\'bulk\\');},30)"><span class="nico" style="background:#3b82f6"><i class="fas fa-layer-group"></i></span><div><h3>Bulk Schedule (10)</h3><p>Upload & schedule up to 10 posts</p></div></div>'
-      + '<div class="card action-card" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'news\\');},30)"><span class="nico" style="background:#dc2626"><i class="fas fa-newspaper"></i></span><div><h3>24/7 Auto News</h3><p>Sports, World, Health, AI, Coding...</p></div></div>'
-      + '<div class="card action-card" onclick="openImageEditor(null)"><span class="nico" style="background:#7c3aed"><i class="fas fa-palette"></i></span><div><h3>Open Image Editor</h3><p>Full JavaGoat design studio</p></div></div>'
-      + '</div>';
+      + '<div class="card action-card" onclick="goPage(\\'new\\')">' + navSvg('new') + '<div><h3>New post</h3><p>Image Editor, URL or AI draft</p></div></div>'
+      + '<div class="card action-card" onclick="goPage(\\'new\\');setTimeout(function(){switchNewTab(\\'bulk\\');},30)">' + navSvg('posts') + '<div><h3>Bulk Schedule (10)</h3><p>Upload & schedule up to 10 posts</p></div></div>'
+      + '<div class="card action-card" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'news\\');},30)">' + navSvg('news') + '<div><h3>Auto News + Brand</h3><p>Sports, World, Health, AI, Coding</p></div></div>'
+      + '<div class="card action-card" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'ai\\');},30)">' + navSvg('auto') + '<div><h3>AI writes for me</h3><p>Fresh branded posts 24/7</p></div></div>'
+      + '</div>'
+      + '<div class="sec-head"><h2>Your social accounts</h2><a href="javascript:goPage(\\'accounts\\')" class="lnk" style="font-size:13.5px;text-decoration:none">See all &rarr;</a></div>'
+      + '<div class="grid-3">' + platHtml + '</div>';
     return;
   }
 
   if (CUR_PAGE === 'new') {
     var dt1h = fmtLocalDT(Date.now() + 3600000);
     var catOpts = Object.entries(APP.categories).map(function(e){ return '<option value="' + esc(e[0]) + '">' + esc(e[1].label) + '</option>'; }).join('');
-    root.innerHTML = '<div class="top-bar"><div><h1>New post</h1><div class="mu">Design with the JavaGoat Image Editor, import live news, or bulk-schedule up to 10 posts.</div></div>'
+    root.innerHTML = '<div class="top-bar"><div><h1>New post</h1><div class="mu">Design in the Image Editor, import live news, or bulk-schedule up to 10 posts.</div></div>'
       + '<div class="mode-tabs"><button class="mode-tab on" id="tabSingle" onclick="switchNewTab(\\'single\\')">Single Post</button><button class="mode-tab" id="tabBulk" onclick="switchNewTab(\\'bulk\\')">Bulk Schedule (up to 10)</button></div></div>'
       + '<div id="singleWrap" class="card"><div class="grid-2-eq"><div>'
-      + '<label class="fl">Post text</label><textarea id="postTxt" rows="5" placeholder="Write your post text..."></textarea>'
-      + '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px"><b style="font-size:12px;color:var(--text-muted)">AI ASSISTANT</b><div class="row-2" style="margin-top:6px"><input type="text" id="aiTopic" placeholder="Topic"><input type="text" id="aiLang" value="English"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><label class="ck" style="margin:0"><input type="checkbox" id="aiWithImg" checked> Generate AI image</label><button class="btn btn-primary btn-sm" onclick="genSingleAi()">Generate with AI</button></div><div id="aiStat" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
-      + '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px;color:var(--text-muted)">PHOTO & IMAGE EDITOR</b><button class="btn btn-secondary btn-sm" onclick="openEditorForSingle()"><i class="fas fa-palette"></i> Open Image Editor</button></div>'
+      + '<label class="fl">Post text</label><textarea id="postTxt" rows="5" placeholder="Write your post text..." oninput="document.getElementById(\\'cc\\').textContent=this.value.length+\\' chars\\'"></textarea><div class="mu" style="font-size:11.5px;text-align:right;margin-top:3px" id="cc">0 chars</div>'
+      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:8px"><b style="font-size:12px;color:var(--muted)">AI ASSISTANT (OPTIONAL)</b><div class="row-2" style="margin-top:6px"><input type="text" id="aiTopic" placeholder="Topic"><input type="text" id="aiLang" value="English"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><label class="ck" style="margin:0"><input type="checkbox" id="aiWithImg" checked> Generate AI image</label><button class="btn sm" onclick="genSingleAi()">Generate with AI</button></div><div id="aiStat" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
+      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12px;color:var(--muted)">PHOTO & IMAGE EDITOR</b><button class="btn sm dark" onclick="openEditorForSingle()">&#127912; Open Image Editor</button></div>'
       + '<label class="fl">Upload Photo</label><input type="file" id="singleFile" accept="image/*" onchange="uploadSingleFile(this)">'
       + '<label class="fl">Or Picture URL</label><input type="url" id="singleImgUrl" value="' + esc(SINGLE_IMG_URL) + '" placeholder="https://..." oninput="SINGLE_IMG_URL=this.value;updateSinglePreview()">'
-      + '<div id="singlePrevBox" style="display:' + (SINGLE_IMG_URL ? 'block' : 'none') + ';margin-top:10px"><img id="singlePrevImg" src="' + esc(SINGLE_IMG_URL) + '" style="max-width:100%;max-height:200px;border-radius:10px;border:1px solid var(--border)"><div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="openEditorForSingle()">Edit in Image Editor</button><button class="btn btn-ghost btn-sm" onclick="SINGLE_IMG_URL=\\'\\';document.getElementById(\\'singleImgUrl\\').value=\\'\\';updateSinglePreview()">Remove</button></div></div>'
-      + '<label class="ck" style="margin-top:10px"><input type="checkbox" id="singleBrandCk" ' + (brand.onManual ? 'checked' : '') + '> Apply server Branding bar on publish</label></div></div>'
+      + '<div id="singlePrevBox" style="display:' + (SINGLE_IMG_URL ? 'block' : 'none') + ';margin-top:10px"><img id="singlePrevImg" src="' + esc(SINGLE_IMG_URL) + '" style="max-width:100%;max-height:200px;border-radius:10px;border:1px solid var(--border)"><div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm" onclick="openEditorForSingle()">Edit in Image Editor</button><button class="btn sm ghost" onclick="SINGLE_IMG_URL=\\'\\';document.getElementById(\\'singleImgUrl\\').value=\\'\\';updateSinglePreview()">Remove</button></div></div>'
+      + '<label class="ck" style="margin-top:10px"><input type="checkbox" id="singleBrandCk" ' + (brand.onManual ? 'checked' : '') + '> Apply Branding bar on publish</label></div></div>'
       + '<div><label class="fl">Post to</label>' + accCheckboxesHtml('sacc')
       + '<label class="fl">When to publish</label><select id="singleWhen" onchange="document.getElementById(\\'schedBox\\').style.display=this.value===\\'later\\'?\\'block\\':\\'none\\'"><option value="now">Post immediately</option><option value="later">Schedule for later (24/7 Cloud)</option></select>'
       + '<div id="schedBox" style="display:none;margin-top:8px"><label class="fl">Schedule date & time</label><input type="datetime-local" id="singleSchedAt" value="' + dt1h + '"></div>'
-      + '<button class="btn btn-primary btn-block" style="margin-top:16px" onclick="submitSinglePost()">Publish / Schedule Post</button>'
-      + '<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px"><b style="font-size:12px;color:var(--text-muted)">IMPORT LIVE NEWS INTO POST & IMAGE EDITOR</b><div style="display:flex;gap:6px;margin-top:8px"><select id="sNewsCat" style="flex:1">' + catOpts + '</select><input type="text" id="sNewsQ" placeholder="Keyword" style="flex:1"><button class="btn btn-primary btn-sm" onclick="searchNewsSingle()">Search</button></div><div id="sNewsRes" class="news-grid"></div></div></div></div></div>'
-      + '<div id="bulkWrap" class="card" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px"><div><h3 style="margin:0">Bulk Upload & Schedule (Up to 10 Posts)</h3><div class="mu" style="font-size:13px">Runs 24/7 on Vercel even when browser tabs are closed.</div></div><div style="display:flex;gap:8px"><label class="btn btn-primary btn-sm" style="cursor:pointer"><i class="fas fa-images"></i> Upload up to 10 Photos<input type="file" multiple accept="image/*" style="display:none" onchange="handleBulkFiles(this)"></label><button class="btn btn-ghost btn-sm" onclick="addBulkRow()">+ Add Empty Post</button></div></div>'
+      + '<button class="btn block" style="margin-top:16px" onclick="submitSinglePost()">Publish / Schedule Post</button>'
+      + '<div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px"><b style="font-size:12px;color:var(--muted)">IMPORT LIVE NEWS INTO POST & IMAGE EDITOR</b><div style="display:flex;gap:6px;margin-top:8px"><select id="sNewsCat" style="flex:1">' + catOpts + '</select><input type="text" id="sNewsQ" placeholder="Keyword" style="flex:1"><button class="btn sm" onclick="searchNewsSingle()">Search</button></div><div id="sNewsRes" class="news-grid"></div></div></div></div></div>'
+      + '<div id="bulkWrap" class="card" style="display:none"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px"><div><h3 style="margin:0">Bulk Upload & Schedule (Up to 10 Posts)</h3><div class="mu" style="font-size:13px">Runs 24/7 on Vercel even when browser tabs are closed.</div></div><div style="display:flex;gap:8px"><label class="btn sm" style="cursor:pointer">&#128247; Upload up to 10 Photos<input type="file" multiple accept="image/*" style="display:none" onchange="handleBulkFiles(this)"></label><button class="btn sm ghost" onclick="addBulkRow()">+ Add Empty Post</button></div></div>'
       + '<label class="fl">Post all scheduled posts to</label>' + accCheckboxesHtml('bacc')
-      + '<div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0"><b style="font-size:12px;color:var(--text-muted)">AUTO-STAGGER SCHEDULE & AI CAPTION TOOLS</b><div class="grid-4" style="margin:8px 0 0;gap:10px"><div><label class="fl" style="margin-top:0">Start date & time</label><input type="datetime-local" id="bulkStartAt" value="' + dt1h + '"></div><div><label class="fl" style="margin-top:0">Gap</label><select id="bulkGapHrs"><option value="1">1 hr</option><option value="2">2 hrs</option><option value="4" selected>4 hrs</option><option value="8">8 hrs</option><option value="24">24 hrs</option></select></div><div><label class="fl" style="margin-top:0">AI Topic</label><input type="text" id="bulkAiTheme" placeholder="e.g. Tech & Productivity"></div><div style="display:flex;align-items:flex-end;gap:6px"><button class="btn btn-primary btn-sm" onclick="applyBulkStagger()">Auto-Set Times</button><button class="btn btn-secondary btn-sm" onclick="bulkAiFill()">AI Fill</button></div></div><div id="bulkStatus" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
-      + '<div id="bulkRows"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="mu" id="bulkCountLbl">0 of 10 posts</span><button class="btn btn-primary" onclick="submitBulk()"><i class="fas fa-calendar-check"></i> Schedule All Posts (24/7)</button></div></div>';
+      + '<div style="background:#faf6ec;border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0"><b style="font-size:12px;color:var(--muted)">AUTO-STAGGER SCHEDULE & AI CAPTION TOOLS</b><div class="grid-4" style="margin:8px 0 0;gap:10px"><div><label class="fl" style="margin-top:0">Start date & time</label><input type="datetime-local" id="bulkStartAt" value="' + dt1h + '"></div><div><label class="fl" style="margin-top:0">Gap</label><select id="bulkGapHrs"><option value="1">1 hr</option><option value="2">2 hrs</option><option value="4" selected>4 hrs</option><option value="8">8 hrs</option><option value="24">24 hrs</option></select></div><div><label class="fl" style="margin-top:0">AI Topic</label><input type="text" id="bulkAiTheme" placeholder="e.g. Tech & Productivity"></div><div style="display:flex;align-items:flex-end;gap:6px"><button class="btn sm" onclick="applyBulkStagger()">Auto-Set Times</button><button class="btn sm dark" onclick="bulkAiFill()">AI Fill</button></div></div><div id="bulkStatus" class="mu" style="font-size:12px;margin-top:6px"></div></div>'
+      + '<div id="bulkRows"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="mu" id="bulkCountLbl">0 of 10 posts</span><button class="btn" onclick="submitBulk()">&#128197; Schedule All Posts (24/7)</button></div></div>';
     renderBulkRows();
     return;
   }
@@ -1301,46 +1386,46 @@ function renderPage() {
   if (CUR_PAGE === 'auto') {
     var jHtml = Object.entries(jobs).length ? Object.entries(jobs).map(function(pair) {
       var jid = pair[0], j = pair[1];
-      return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><b>' + esc(j.name || 'Auto post') + '</b> <span class="st-pill st-wait">' + esc(j.kind || 'ai') + '</span> <span class="st-pill ' + (j.active ? 'st-ok' : 'st-wait') + '">' + (j.active ? '24/7 Active' : 'Paused') + '</span><div class="mu" style="font-size:12.5px;margin-top:3px">' + (j.perDay || 3) + '/day · every ' + (j.gap || 4) + 'h · ' + String(j.from ?? 8).padStart(2, '0') + ':00–' + String(j.to ?? 22).padStart(2, '0') + ':00</div></div><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(jid) + '\\')">Run now</button><button class="btn btn-ghost btn-sm" onclick="jobToggle(\\'' + esc(jid) + '\\',' + (!j.active) + ')">' + (j.active ? 'Pause' : 'Resume') + '</button><button class="btn btn-ghost btn-sm" onclick="delItem(\\'jobs\\',\\'' + esc(jid) + '\\')">Remove</button></div></div>';
-    }).join('') : '<div class="card mu">No auto posts configured yet. Click one of the 3 cards above.</div>';
+      return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div><b>' + esc(j.name || 'Auto post') + '</b> <span class="st-pill st-wait">' + esc(j.kind || 'ai') + '</span> <span class="st-pill ' + (j.active ? 'st-ok' : 'st-wait') + '">' + (j.active ? '24/7 Active' : 'Paused') + '</span><div class="mu" style="font-size:12.5px;margin-top:3px">' + (j.perDay || 3) + '/day · every ' + (j.gap || 4) + 'h · ' + String(j.from ?? 8).padStart(2, '0') + ':00–' + String(j.to ?? 22).padStart(2, '0') + ':00</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(jid) + '\\')">Run now</button><button class="btn sm ghost" onclick="jobToggle(\\'' + esc(jid) + '\\',' + (!j.active) + ')">' + (j.active ? 'Pause' : 'Resume') + '</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(jid) + '\\')">Remove</button></div></div>';
+    }).join('') : '<div class="card empty-box"><div class="empty-ico">&#9889;</div><h3 style="margin:0 0 6px">No auto posts yet</h3></div>';
 
-    root.innerHTML = '<div class="top-bar"><div><h1>24/7 Auto post</h1><div class="mu">Runs automatically on Vercel even when your browser is closed.</div></div></div>'
+    root.innerHTML = '<div class="top-bar"><div><h1>Auto post</h1><div class="mu">Runs 24/7 automatically with branding applied even when tabs are closed.</div></div></div>'
       + '<div class="grid-3" style="margin-bottom:22px">'
-      + '<div class="card action-card" onclick="openAutoForm(\\'news\\')" style="display:block;border-color:#fca5a5"><div class="nico" style="background:#dc2626;margin-bottom:10px"><i class="fas fa-newspaper"></i></div><h3>Current News + Branding</h3><p>Searches Sports, World, Health, Education, Business, AI, Coding & auto-brands images.</p></div>'
-      + '<div class="card action-card" onclick="openAutoForm(\\'ai\\')" style="display:block"><div class="nico" style="background:#f97316;margin-bottom:10px"><i class="fas fa-bolt"></i></div><h3>AI writes for me</h3><p>Gemini writes original posts with AI images + branding.</p></div>'
-      + '<div class="card action-card" onclick="openAutoForm(\\'rss\\')" style="display:block"><div class="nico" style="background:#16a34a;margin-bottom:10px"><i class="fas fa-rss"></i></div><h3>Share from my website</h3><p>Auto-shares new RSS articles with branding.</p></div></div>'
-      + '<div id="autoFormBox"></div><h2 style="font-size:18px;margin:16px 0 10px">Your 24/7 Auto Posts</h2>' + jHtml;
+      + '<div class="card action-card" onclick="openAutoForm(\\'news\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('news') + '</div><h2 style="margin:0 0 6px;font-size:18px">Current News + Branding</h2><p class="mu" style="margin:0">Searches Sports, World, Health, Education, Business, AI, Coding & auto-brands images.</p></div>'
+      + '<div class="card action-card" onclick="openAutoForm(\\'ai\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('auto') + '</div><h2 style="margin:0 0 6px;font-size:18px">AI writes for me</h2><p class="mu" style="margin:0">Gemini writes original posts with AI images + branding.</p></div>'
+      + '<div class="card action-card" onclick="openAutoForm(\\'rss\\')" style="display:block"><div style="margin-bottom:10px">' + navSvg('website') + '</div><h2 style="margin:0 0 6px;font-size:18px">Share from my website</h2><p class="mu" style="margin:0">Auto-shares new RSS articles with branding.</p></div></div>'
+      + '<div id="autoFormBox"></div><div class="sec-head"><h2>Your 24/7 auto posts</h2></div>' + jHtml;
     return;
   }
 
   if (CUR_PAGE === 'website') {
     var rss = Object.entries(jobs).filter(function(p){ return p[1].kind === 'rss'; });
-    root.innerHTML = '<div class="top-bar"><div><h1>My website</h1><div class="mu">Auto-post new articles from any RSS/Atom feed.</div></div><button class="btn btn-primary" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'rss\\');},30)">+ Add website feed</button></div>'
-      + (rss.length ? rss.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].name) + '</b><div class="mu" style="font-size:12.5px">' + esc(p[1].rssUrl) + '</div></div><div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(p[0]) + '\\')">Check now</button><button class="btn btn-ghost btn-sm" onclick="delItem(\\'jobs\\',\\'' + esc(p[0]) + '\\')">Remove</button></div></div>'; }).join('') : '<div class="card mu">No website feeds added yet.</div>');
+    root.innerHTML = '<div class="top-bar"><div><h1>My website</h1><div class="mu">Share new articles from WordPress, Blogger, or RSS.</div></div><button class="btn" onclick="goPage(\\'auto\\');setTimeout(function(){openAutoForm(\\'rss\\');},30)">+ Add website feed</button></div>'
+      + (rss.length ? rss.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].name) + '</b><div class="mu" style="font-size:12.5px">' + esc(p[1].rssUrl) + '</div></div><div style="display:flex;gap:8px"><button class="btn sm" onclick="jobAction(\\'run_job_now\\',\\'' + esc(p[0]) + '\\')">Check now</button><button class="btn sm ghost" onclick="delItem(\\'jobs\\',\\'' + esc(p[0]) + '\\')">Remove</button></div></div>'; }).join('') : '<div class="card empty-box"><div class="empty-ico">' + navSvg('website') + '</div><h3 style="margin:0">No feeds added</h3></div>');
     return;
   }
 
   if (CUR_PAGE === 'gemini') {
-    root.innerHTML = '<div class="top-bar"><div><h1>Gemini</h1><div class="mu">Encrypted Gemini API keys for AI captions, news summaries & headlines.</div></div><span class="card" style="padding:8px 14px;border-radius:99px;font-weight:700">' + Object.keys(keys).length + ' / 10 keys</span></div>'
-      + '<div class="grid-2" style="margin-bottom:16px"><div class="card"><textarea id="gemKeysIn" rows="4" placeholder="Paste Gemini key(s), one per line"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="saveGemKeys()">+ Add keys</button>' + (Object.keys(keys).length ? '<button class="btn btn-ghost" onclick="testGem()">Test saved keys</button>' : '') + '</div><div id="gemOut" class="mu" style="font-size:12.5px;margin-top:8px"></div></div><div class="card"><h3 style="margin-top:0">Auto-Discovery & Encryption</h3><p class="mu">Keys are AES-256-CBC encrypted and automatically discover available Gemini Flash models.</p></div></div>'
-      + '<div class="grid-3">' + Object.entries(keys).map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center"><code>' + esc(p[1]) + '</code><button class="btn btn-ghost btn-sm" onclick="delItem(\\'gemini\\',\\'' + esc(p[0]) + '\\')">Remove</button></div>'; }).join('') + '</div>';
+    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('gemini') + '<div><h1>Gemini</h1><div class="mu">Your own Gemini keys write posts, news summaries & headlines.</div></div></div><span class="card" style="padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700">' + Object.keys(keys).length + ' of 10 keys</span></div>'
+      + '<div class="grid-2" style="margin-bottom:16px"><div class="card"><h3 style="margin:0 0 12px">Add your keys</h3><textarea id="gemKeysIn" rows="4" placeholder="Paste one key per line from aistudio.google.com/apikey"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="saveGemKeys()">+ Add keys</button>' + (Object.keys(keys).length ? '<button class="btn ghost" onclick="testGem()">Test saved keys</button>' : '') + '</div><div id="gemOut" class="mu" style="font-size:12.5px;margin-top:8px"></div></div><div class="card"><h3 style="margin:0 0 10px">Security & Auto-Discovery</h3><p class="mu" style="line-height:1.7">Keys are verified with Google, encrypted with AES-256-CBC, and automatically discover available Flash models.</p></div></div>'
+      + (Object.keys(keys).length ? '<div class="grid-3">' + Object.entries(keys).map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px"><code>' + esc(p[1]) + '</code><button class="btn sm ghost" onclick="delItem(\\'gemini\\',\\'' + esc(p[0]) + '\\')">Remove</button></div>'; }).join('') + '</div>' : '<div class="card empty-box"><div class="empty-ico">&#128273;</div><h3 style="margin:0">No keys yet</h3></div>');
     return;
   }
 
   if (CUR_PAGE === 'branding') {
-    var barCols = ['#2563EB','#ffd23f','#ffffff','#0F172A','#EF4444','#16a34a','#ec4899','#f97316'];
-    var txtCols = ['#FFFFFF','#1f1a10','#ffd23f','#2563EB'];
-    root.innerHTML = '<div class="top-bar"><div><h1>Branding</h1><div class="mu">Automatically applied to 24/7 Auto-Posts (News, AI, RSS, Instagram, Facebook).</div></div></div>'
+    var barCols = ['#ffd23f','#ffffff','#1f1a10','#ef4444','#2563eb','#16a34a','#ec4899','#f97316'];
+    var txtCols = ['#1f1a10','#ffffff','#ffd23f','#2563eb'];
+    root.innerHTML = '<div class="top-bar"><div class="page-head">' + navSvg('branding') + '<div><h1>Branding</h1><div class="mu">Overlay account name & bottom bar automatically on 24/7 auto-posts.</div></div></div></div>'
       + '<div class="grid-2"><div class="card">'
-      + '<label class="ck"><input type="checkbox" id="brOnAuto" ' + (brand.onAuto ? 'checked' : '') + '> Automatically brand every 24/7 Auto Post picture</label>'
+      + '<label class="ck"><input type="checkbox" id="brOnAuto" ' + (brand.onAuto ? 'checked' : '') + '> On every 24/7 auto post picture (News, AI & RSS)</label>'
       + '<label class="ck"><input type="checkbox" id="brOnMan" ' + (brand.onManual ? 'checked' : '') + '> Default ON for manual posts</label>'
       + '<label class="ck"><input type="checkbox" id="brShowTop" ' + (brand.showTop ? 'checked' : '') + ' onchange="updBrandPrev()"> Show account name at top</label>'
-      + '<label class="fl">Default Auto-Branding Style</label><select id="brStyle" onchange="updBrandPrev()">' + Object.entries(APP.brandStyles).map(function(p){ return '<option value="' + esc(p[0]) + '" ' + (brand.style === p[0] ? 'selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>'
+      + '<label class="fl">Default Auto-Branding Layout</label><select id="brStyle" onchange="updBrandPrev()">' + Object.entries(APP.brandStyles).map(function(p){ return '<option value="' + esc(p[0]) + '" ' + (brand.style === p[0] ? 'selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>'
       + '<label class="fl">Bottom bar text</label><input type="text" id="brBot" value="' + esc(brand.bottomText || '') + '" oninput="updBrandPrev()">'
-      + '<label class="fl">Bar colour</label><div class="swatches" id="brSw">' + barCols.map(function(c){ return '<button type="button" class="sw' + (brand.barColor===c?' on':'') + '" style="background:' + c + ';color:' + (['#ffffff','#ffd23f'].indexOf(c)>=0?'#111':'#fff') + ';border-color:' + (c==='#ffffff'?'#cbd5e1':'transparent') + '" onclick="pickBrBar(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
-      + '<label class="fl">Text colour</label><div class="swatches" id="txSw">' + txtCols.map(function(c){ return '<button type="button" class="sw' + (brand.textColor===c?' on':'') + '" style="background:' + (c==='#FFFFFF'?'#0f172a':'#e2e8f0') + ';color:' + c + '" onclick="pickBrTxt(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
-      + '<input type="hidden" id="brBarVal" value="' + esc(brand.barColor || '#2563EB') + '"><input type="hidden" id="brTxtVal" value="' + esc(brand.textColor || '#FFFFFF') + '"></div>'
-      + '<div class="card"><b style="font-size:12px;color:var(--text-muted)">LIVE SERVER BRAND PREVIEW</b><img id="brPrevImg" style="width:100%;border-radius:12px;margin:10px 0;border:1px solid var(--border)"><button class="btn btn-primary btn-block" onclick="saveBranding()">Save branding</button></div></div>';
+      + '<label class="fl">Bar colour</label><div class="swatches" id="brSw">' + barCols.map(function(c){ return '<button type="button" class="sw' + (brand.barColor===c?' on':'') + '" style="background:' + c + ';color:' + (['#ffd23f','#ffffff'].indexOf(c)>=0?'#1f1a10':'#fff') + ';border-color:' + (c==='#ffffff'?'#ddd':'transparent') + '" onclick="pickBrBar(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
+      + '<label class="fl">Text colour</label><div class="swatches" id="txSw">' + txtCols.map(function(c){ return '<button type="button" class="sw' + (brand.textColor===c?' on':'') + '" style="background:' + (c==='#ffffff'?'#1f1a10':'#f3ecdc') + ';color:' + c + '" onclick="pickBrTxt(\\'' + c + '\\',this)">Aa</button>'; }).join('') + '</div>'
+      + '<input type="hidden" id="brBarVal" value="' + esc(brand.barColor || '#ffd23f') + '"><input type="hidden" id="brTxtVal" value="' + esc(brand.textColor || '#1f1a10') + '"></div>'
+      + '<div style="display:flex;flex-direction:column;gap:14px"><div class="card"><b style="font-size:11.5px;color:var(--muted)">LIVE SERVER PREVIEW</b><img id="brPrevImg" style="width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--border)"></div><button class="btn block" onclick="saveBranding()">&#10003; Save branding</button></div></div>';
     updBrandPrev();
     return;
   }
@@ -1349,32 +1434,38 @@ function renderPage() {
     var rev = posts.slice().reverse(), qList = Object.entries(queue);
     root.innerHTML = '<div class="top-bar"><div><h1>Posts</h1><div class="mu">24/7 Queue (' + qList.length + ' waiting) & Published History.</div></div></div>'
       + '<div class="card tbl-wrap" style="margin-bottom:16px"><h3 style="margin-top:0">Waiting 24/7 Queue (' + qList.length + ')</h3>'
-      + (qList.length ? '<table><tr><th>Scheduled</th><th>Post</th><th>Action</th></tr>' + qList.map(function(p){ return '<tr><td>' + new Date((p[1].runAt||0)*1000).toLocaleString() + '</td><td>' + (p[1].img ? '<img src="' + esc(p[1].img) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">' : '') + esc((p[1].text||'').slice(0,110)) + '</td><td><button class="btn btn-ghost btn-sm" onclick="delItem(\\'queue\\',\\'' + esc(p[0]) + '\\')">Cancel</button></td></tr>'; }).join('') + '</table>' : '<p class="mu">No posts waiting in queue.</p>') + '</div>'
+      + (qList.length ? '<table><tr><th>Scheduled</th><th>Post</th><th>Action</th></tr>' + qList.map(function(p){ return '<tr><td>' + new Date((p[1].runAt||0)*1000).toLocaleString() + '</td><td>' + (p[1].img ? '<img src="' + esc(p[1].img) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">' : '') + esc((p[1].text||'').slice(0,110)) + '</td><td><button class="btn sm ghost" onclick="delItem(\\'queue\\',\\'' + esc(p[0]) + '\\')">Cancel</button></td></tr>'; }).join('') + '</table>' : '<p class="mu">No scheduled posts waiting.</p>') + '</div>'
       + '<div class="card tbl-wrap"><h3 style="margin-top:0">Published History</h3>'
-      + (rev.length ? '<table><tr><th>When</th><th>Account</th><th>Post</th><th>Status</th></tr>' + rev.slice(0,50).map(function(x){ return '<tr><td>' + new Date((x.ts||0)*1000).toLocaleString() + '</td><td>' + esc(x.acc) + '</td><td>' + esc((x.text||'').slice(0,110)) + (!x.ok && x.err ? '<div style="color:var(--danger);font-size:12px">' + esc(x.err) + '</div>' : '') + '</td><td><span class="st-pill ' + (x.ok ? 'st-ok' : 'st-err') + '">' + (x.ok ? 'Sent' : 'Failed') + '</span></td></tr>'; }).join('') + '</table>' : '<p class="mu">No posts published yet.</p>') + '</div>';
+      + (rev.length ? '<table><tr><th>When</th><th>Account</th><th>Post</th><th>Status</th></tr>' + rev.slice(0,50).map(function(x){ return '<tr><td>' + new Date((x.ts||0)*1000).toLocaleString() + '</td><td><div style="display:flex;align-items:center;gap:8px">' + accAvatar(x, 24) + '<span>' + esc(x.acc) + '</span></div></td><td>' + esc((x.text||'').slice(0,110)) + (!x.ok && x.err ? '<div style="color:#b91c1c;font-size:12px">Error: ' + esc(x.err) + '</div>' : '') + '</td><td><span class="st-pill ' + (x.ok ? 'st-ok' : 'st-err') + '">' + (x.ok ? 'Sent' : 'Failed') + '</span></td></tr>'; }).join('') + '</table>' : '<p class="mu">No posts yet.</p>') + '</div>';
     return;
   }
 
   if (CUR_PAGE === 'accounts') {
-    root.innerHTML = '<div class="top-bar"><div><h1>Accounts</h1><div class="mu">Connect your social media accounts.</div></div></div>'
-      + '<div class="grid-3">' + Object.entries(PLATFORMS).map(function(p){ return '<div class="card"><h3 style="margin:0 0 6px;color:' + p[1].color + '">' + esc(p[1].title) + '</h3><p class="mu" style="font-size:12.5px;margin:0 0 12px">' + esc(p[1].desc) + '</p><button class="btn btn-primary btn-sm" onclick="openAccForm(\\'' + p[0] + '\\')">Add / Manage</button></div>'; }).join('') + '</div>'
-      + '<div id="accFormBox"></div><h2 style="font-size:18px;margin:16px 0 10px">Connected Accounts</h2><div class="grid-3">'
-      + Object.entries(accs).map(function(p){ return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>' + esc(p[1].name) + '</b><div class="mu" style="font-size:12px">' + esc((PLATFORMS[p[1].type]&&PLATFORMS[p[1].type].title)||p[1].type) + '</div></div><div style="display:flex;gap:6px"><button class="btn btn-primary btn-sm" onclick="testAcc(\\'' + esc(p[0]) + '\\',this)">Test</button><button class="btn btn-ghost btn-sm" onclick="delItem(\\'accounts\\',\\'' + esc(p[0]) + '\\')">Remove</button></div></div><div id="ta_' + esc(p[0]) + '" class="mu" style="font-size:12px;margin-top:6px"></div></div>'; }).join('') + '</div>';
+    root.innerHTML = '<div class="top-bar"><div><h1>Accounts</h1><div class="mu">Pick a platform to connect.</div></div></div>'
+      + '<div class="grid-3">' + Object.entries(PLATFORMS).map(function(p){
+        var t = p[0], info = p[1], cnt = Object.values(accs).filter(function(a){ return a.type === t; }).length;
+        return '<div class="card plat-card" style="--pc:' + info.color + '"><span class="plat-pill' + (cnt ? ' ok' : '') + '">' + (cnt ? cnt + ' added' : 'Not added') + '</span><div class="plat-top">' + platformSvg(t, 44) + '<div><h3>' + esc(info.title) + '</h3><p>' + esc(info.desc) + '</p></div></div><div class="plat-foot"><button class="btn sm" onclick="openAccForm(\\'' + t + '\\')">' + (cnt ? 'Manage &rarr;' : 'Add &rarr;') + '</button></div></div>';
+      }).join('') + '</div>'
+      + '<div id="accFormBox"></div><div class="sec-head"><h2>Connected accounts</h2></div><div class="grid-3">'
+      + Object.entries(accs).map(function(p){
+        var aid = p[0], a = p[1];
+        return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:10px">' + accAvatar(a, 36) + '<div><b>' + esc(a.name) + '</b><div class="mu" style="font-size:12px">' + esc((PLATFORMS[a.type]&&PLATFORMS[a.type].title)||a.type) + '</div></div></div><div style="display:flex;gap:6px"><button class="btn sm" onclick="testAcc(\\'' + esc(aid) + '\\',this)">Test</button><button class="btn sm ghost" onclick="delItem(\\'accounts\\',\\'' + esc(aid) + '\\')">Remove</button></div></div><div id="ta_' + esc(aid) + '" class="mu" style="font-size:12px;margin-top:6px"></div></div>';
+      }).join('') + '</div>';
     return;
   }
 
   if (CUR_PAGE === 'notifications') {
     var rNotifs = Object.entries(notifs).reverse();
-    root.innerHTML = '<div class="top-bar"><div><h1>Notifications</h1></div>' + (rNotifs.length ? '<button class="btn btn-ghost btn-sm" onclick="clearNotifs()">Clear all</button>' : '') + '</div>'
-      + (rNotifs.length ? rNotifs.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].title) + '</b><div class="mu" style="font-size:13px">' + esc(p[1].msg) + '</div></div><button class="btn btn-ghost btn-sm" onclick="delItem(\\'notifications\\',\\'' + esc(p[0]) + '\\')">Dismiss</button></div>'; }).join('') : '<div class="card mu">No notifications.</div>');
+    root.innerHTML = '<div class="top-bar"><div><h1>Notifications</h1><div class="mu">API alerts and error reports.</div></div>' + (rNotifs.length ? '<button class="btn sm ghost" onclick="clearNotifs()">Clear all</button>' : '') + '</div>'
+      + (rNotifs.length ? rNotifs.map(function(p){ return '<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><b>' + esc(p[1].title) + '</b><div class="mu" style="font-size:13px">' + esc(p[1].msg) + '</div></div><button class="btn sm ghost" onclick="delItem(\\'notifications\\',\\'' + esc(p[0]) + '\\')">Dismiss</button></div>'; }).join('') : '<div class="card empty-box"><div class="empty-ico">&#128276;</div><h3 style="margin:0">No notifications</h3></div>');
     return;
   }
 
   if (CUR_PAGE === 'settings') {
     var tzs = ['Asia/Kathmandu','UTC','Asia/Kolkata','Asia/Karachi','Asia/Dhaka','Asia/Dubai','Europe/London','America/New_York','America/Los_Angeles'];
-    root.innerHTML = '<div class="top-bar"><div><h1>Settings & 24/7 Vercel Cron</h1></div></div><div class="grid-2-eq"><div class="card"><h3 style="margin-top:0">Timezone</h3><select id="tzSel">' + tzs.map(function(t){ return '<option value="' + t + '" ' + (APP.tz===t?'selected':'') + '>' + t + '</option>'; }).join('') + '</select><button class="btn btn-primary" style="margin-top:12px" onclick="saveSettings()">Save Timezone</button>'
-      + '<h3 style="margin-top:22px">Image Editor AI Keys (Optional)</h3><label class="fl">Hugging Face Token</label><input type="password" id="hfTokIn" value="' + esc(localStorage.getItem('jg_hf_token')||'') + '" placeholder="hf_..."><label class="fl">Remove.bg API Key</label><input type="password" id="rbgKeyIn" value="' + esc(localStorage.getItem('jg_rbg_key')||'') + '" placeholder="Remove.bg key"><button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="localStorage.setItem(\\'jg_hf_token\\',document.getElementById(\\'hfTokIn\\').value.trim());localStorage.setItem(\\'jg_rbg_key\\',document.getElementById(\\'rbgKeyIn\\').value.trim());flash(\\'Editor AI keys saved.\\')">Save Editor Keys</button></div>'
-      + '<div class="card"><h3 style="margin-top:0">24/7 Background Cron</h3><p class="mu" style="font-size:13px">Point free <b>cron-job.org</b> (every 5 minutes) to:</p><code style="display:block;padding:10px;word-break:break-all;margin:8px 0">' + esc(location.origin + '/api/cron?secret=YOUR_CRON_SECRET') + '</code><button class="btn btn-primary" onclick="runCronNow()">Run My 24/7 Schedule Now</button><div id="cronOut" class="mu" style="font-size:13px;margin-top:10px"></div></div></div>';
+    root.innerHTML = '<div class="top-bar"><div><h1>Settings & 24/7 Cron</h1><div class="mu">Timezone, Image Editor AI keys, and 24/7 Vercel schedule.</div></div></div><div class="grid-2-eq"><div class="card"><h3 style="margin-top:0">Timezone</h3><select id="tzSel">' + tzs.map(function(t){ return '<option value="' + t + '" ' + (APP.tz===t?'selected':'') + '>' + t + '</option>'; }).join('') + '</select><button class="btn" style="margin-top:12px" onclick="saveSettings()">Save</button>'
+      + '<h3 style="margin-top:22px">Image Editor AI Keys (Optional)</h3><label class="fl">Hugging Face Token</label><input type="password" id="hfTokIn" value="' + esc(localStorage.getItem('jg_hf_token')||'') + '" placeholder="hf_..."><label class="fl">Remove.bg API Key</label><input type="password" id="rbgKeyIn" value="' + esc(localStorage.getItem('jg_rbg_key')||'') + '" placeholder="Remove.bg key"><button class="btn sm ghost" style="margin-top:10px" onclick="localStorage.setItem(\\'jg_hf_token\\',document.getElementById(\\'hfTokIn\\').value.trim());localStorage.setItem(\\'jg_rbg_key\\',document.getElementById(\\'rbgKeyIn\\').value.trim());flash(\\'Editor AI keys saved.\\')">Save Editor Keys</button></div>'
+      + '<div class="card"><h3 style="margin-top:0">24/7 Background Cron</h3><p class="mu" style="font-size:13px">Point free <b>cron-job.org</b> (every 5 minutes) to:</p><code style="display:block;padding:10px;word-break:break-all;margin:8px 0">' + esc(location.origin + '/api/cron?secret=YOUR_CRON_SECRET') + '</code><button class="btn" onclick="runCronNow()">Run My 24/7 Schedule Now</button><div id="cronOut" class="mu" style="font-size:13px;margin-top:10px"></div></div></div>';
   }
 }
 
@@ -1419,6 +1510,7 @@ async function genSingleAi() {
   var r = await apiCall('gen_preview', { topic: topic, lang: lang, withImg: withImg });
   if (!r.ok) { st.textContent = r.err || 'Failed'; return; }
   document.getElementById('postTxt').value = r.caption;
+  document.getElementById('cc').textContent = r.caption.length + ' chars';
   if (r.image_url) { SINGLE_IMG_URL = r.image_url; document.getElementById('singleImgUrl').value = r.image_url; updateSinglePreview(); }
   st.textContent = 'Generated using ' + (r.model || 'Gemini') + '.';
 }
@@ -1442,12 +1534,14 @@ async function searchNewsSingle() {
   box.innerHTML = r.items.map(function(it, i) {
     return '<div class="news-item">' + (it.img ? '<img src="' + esc(it.img) + '" onerror="this.style.display=\\'none\\'">' : '')
       + '<div class="news-item-b"><span class="st-pill st-wait" style="align-self:flex-start">' + esc(it.category || cat) + '</span><h4>' + esc(it.title) + '</h4>'
-      + '<div style="margin-top:auto;display:flex;gap:6px"><button class="btn btn-primary btn-sm" onclick="useNews(' + i + ',false)">Use</button><button class="btn btn-secondary btn-sm" onclick="useNews(' + i + ',true)">Image Editor</button></div></div></div>';
+      + '<div style="margin-top:auto;display:flex;gap:6px"><button class="btn sm" onclick="useNews(' + i + ',false)">Use</button><button class="btn sm dark" onclick="useNews(' + i + ',true)">Image Editor</button></div></div></div>';
   }).join('');
 }
 function useNews(i, openEd) {
   var it = LAST_NEWS[i]; if (!it) return;
-  document.getElementById('postTxt').value = it.title + '\\n\\n' + (it.desc || '').slice(0, 220) + '\\n\\nRead more: ' + it.link;
+  var txt = it.title + '\\n\\n' + (it.desc || '').slice(0, 220) + '\\n\\nRead more: ' + it.link;
+  document.getElementById('postTxt').value = txt;
+  document.getElementById('cc').textContent = txt.length + ' chars';
   if (it.img) { SINGLE_IMG_URL = it.img; document.getElementById('singleImgUrl').value = it.img; updateSinglePreview(); }
   if (openEd) openImageEditor({ mode: 'single' }, it.img || '', it.title, 'news');
 }
@@ -1462,10 +1556,10 @@ function renderBulkRows() {
   if (!BULK_ROWS.length) { wrap.innerHTML = '<div class="mu" style="padding:18px;text-align:center">Upload up to 10 photos or click "+ Add Empty Post".</div>'; return; }
   wrap.innerHTML = BULK_ROWS.map(function(r, i) {
     return '<div class="bulk-row"><div><div class="bulk-thumb">' + (r.img ? '<img src="' + esc(r.img) + '">' : '<span class="mu" style="font-size:11px">No photo</span>') + '</div>'
-      + '<div style="display:flex;flex-direction:column;gap:5px;margin-top:6px"><button class="btn btn-secondary btn-sm" onclick="openEditorForBulk(' + i + ')"><i class="fas fa-palette"></i> Image Editor</button>'
-      + '<label class="btn btn-ghost btn-sm" style="cursor:pointer">Replace<input type="file" accept="image/*" style="display:none" onchange="replaceBulkImg(' + i + ',this)"></label></div></div>'
+      + '<div style="display:flex;flex-direction:column;gap:5px;margin-top:6px"><button class="btn sm dark" onclick="openEditorForBulk(' + i + ')">&#127912; Image Editor</button>'
+      + '<label class="btn sm ghost" style="cursor:pointer">Replace<input type="file" accept="image/*" style="display:none" onchange="replaceBulkImg(' + i + ',this)"></label></div></div>'
       + '<div><label class="fl" style="margin-top:0">Post #' + (i+1) + ' Caption</label><textarea rows="4" oninput="BULK_ROWS[' + i + '].text=this.value">' + esc(r.text) + '</textarea><label class="ck"><input type="checkbox" ' + (r.brand?'checked':'') + ' onchange="BULK_ROWS[' + i + '].brand=this.checked"> Apply Branding bar</label></div>'
-      + '<div><label class="fl" style="margin-top:0">Schedule Time</label><input type="datetime-local" value="' + esc(r.schedAt) + '" onchange="BULK_ROWS[' + i + '].schedAt=this.value"><button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="BULK_ROWS.splice(' + i + ',1);renderBulkRows()">Remove</button></div></div>';
+      + '<div><label class="fl" style="margin-top:0">Schedule Time</label><input type="datetime-local" value="' + esc(r.schedAt) + '" onchange="BULK_ROWS[' + i + '].schedAt=this.value"><button class="btn sm ghost" style="margin-top:10px" onclick="BULK_ROWS.splice(' + i + ',1);renderBulkRows()">Remove</button></div></div>';
   }).join('');
 }
 function addBulkRow(img, text) {
@@ -1519,7 +1613,7 @@ function openAutoForm(kind) {
   var mid = kind === 'news'
     ? '<label class="fl">News Categories</label><div class="cat-chips">' + catChips + '</div><label class="fl">Optional Search Keyword</label><input type="text" id="jQuery" placeholder="Leave blank for top headlines"><label class="ck"><input type="checkbox" id="jUseAi" checked> Rewrite with Gemini AI & generate cover headline</label><label class="ck"><input type="checkbox" id="jIncLink" checked> Include source article link</label>'
     : (kind === 'rss' ? '<label class="fl">RSS Feed URL</label><input type="url" id="jRssUrl" placeholder="https://site.com/feed"><label class="ck"><input type="checkbox" id="jUseAi" checked> Rewrite with Gemini AI</label>' : '<label class="fl">Topic</label><textarea id="jTopic" rows="3" placeholder="Topic for AI posts..."></textarea>');
-  document.getElementById('autoFormBox').innerHTML = '<div class="card" style="margin-bottom:20px"><h3 style="margin-top:0">' + (kind==='news'?'Current News + Auto-Branding (24/7)':(kind==='rss'?'Website RSS (24/7)':'AI Auto-Poster (24/7)')) + '</h3><div class="grid-2"><div><div class="row-2"><div><label class="fl">Job Name</label><input type="text" id="jName" value="' + (kind==='news'?'24/7 News':(kind==='rss'?'Website RSS':'AI Auto Post')) + '"></div><div><label class="fl">Language</label><input type="text" id="jLang" value="English"></div></div>' + mid + '<label class="fl">Automatic Image Branding Style</label><select id="jBrandStyle">' + bOpts + '</select><div class="row-2"><div><label class="fl">Length</label><select id="jLen"><option value="30 to 60">Short</option><option value="60 to 110" selected>Medium</option><option value="120 to 180">Long</option></select></div><div><label class="fl">Text before link</label><input type="text" id="jPre" value="Read more:"></div></div><label class="ck"><input type="checkbox" id="jPic" checked> Include image</label><label class="ck"><input type="checkbox" id="jTags" checked> Add hashtags</label></div><div><label class="fl">Post to</label>' + accCheckboxesHtml('jacc') + '<div class="row-2"><div><label class="fl">Posts/day</label><input type="number" id="jPerDay" min="1" max="10" value="4"></div><div><label class="fl">Gap (hours)</label><input type="number" id="jGap" min="1" max="24" value="3"></div><div><label class="fl">From hour</label><input type="number" id="jFrom" min="0" max="23" value="7"></div><div><label class="fl">Until hour</label><input type="number" id="jTo" min="1" max="24" value="23"></div></div><button class="btn btn-primary btn-block" style="margin-top:16px" onclick="createJob(\\'' + kind + '\\')"><i class="fas fa-bolt"></i> Start 24/7 Auto Post</button></div></div></div>';
+  document.getElementById('autoFormBox').innerHTML = '<div class="card" style="margin-bottom:20px"><h3 style="margin-top:0">' + (kind==='news'?'Current News + Auto-Branding (24/7)':(kind==='rss'?'Website RSS (24/7)':'AI Auto-Poster (24/7)')) + '</h3><div class="grid-2"><div><div class="row-2"><div><label class="fl">Job Name</label><input type="text" id="jName" value="' + (kind==='news'?'24/7 News':(kind==='rss'?'Website RSS':'AI Auto Post')) + '"></div><div><label class="fl">Language</label><input type="text" id="jLang" value="English"></div></div>' + mid + '<label class="fl">Automatic Image Branding Style</label><select id="jBrandStyle">' + bOpts + '</select><div class="row-2"><div><label class="fl">Length</label><select id="jLen"><option value="30 to 60">Short</option><option value="60 to 110" selected>Medium</option><option value="120 to 180">Long</option></select></div><div><label class="fl">Text before link</label><input type="text" id="jPre" value="Read more:"></div></div><label class="ck"><input type="checkbox" id="jPic" checked> Include image</label><label class="ck"><input type="checkbox" id="jTags" checked> Add hashtags</label></div><div><label class="fl">Post to</label>' + accCheckboxesHtml('jacc') + '<div class="row-2"><div><label class="fl">Posts/day</label><input type="number" id="jPerDay" min="1" max="10" value="4"></div><div><label class="fl">Gap (hours)</label><input type="number" id="jGap" min="1" max="24" value="3"></div><div><label class="fl">From hour</label><input type="number" id="jFrom" min="0" max="23" value="7"></div><div><label class="fl">Until hour</label><input type="number" id="jTo" min="1" max="24" value="23"></div></div><button class="btn block" style="margin-top:16px" onclick="createJob(\\'' + kind + '\\')">&#9889; Start 24/7 Auto Post</button></div></div></div>';
 }
 async function createJob(kind) {
   var accounts = Array.from(document.querySelectorAll('input[name="jacc[]"]:checked')).map(function(x){ return x.value; });
@@ -1557,7 +1651,7 @@ async function saveBranding() {
 }
 function openAccForm(type) {
   var info = PLATFORMS[type];
-  document.getElementById('accFormBox').innerHTML = '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">Connect ' + esc(info.title) + '</h3><ol style="font-size:13px;color:var(--text-muted);padding-left:18px">' + info.steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ol><label class="fl">Display Name (optional)</label><input type="text" id="accNameIn" placeholder="Auto-filled if blank">' + info.fields.map(function(f){ return '<label class="fl">' + esc(f.l) + '</label><input type="' + (f.type||'text') + '" id="af_' + f.k + '" placeholder="' + esc(f.ph) + '">'; }).join('') + '<button class="btn btn-primary" style="margin-top:14px" onclick="saveAcc(\\'' + type + '\\')">Connect ' + esc(info.title) + '</button></div>';
+  document.getElementById('accFormBox').innerHTML = '<div class="card" style="margin:16px 0"><div class="page-head" style="margin-bottom:10px">' + platformSvg(type, 40) + '<h3 style="margin:0">Connect ' + esc(info.title) + '</h3></div><div class="steps">' + info.steps.map(function(s, idx){ return '<div class="step"><span class="step-num">' + (idx+1) + '</span><div>' + s + '</div></div>'; }).join('') + '</div><label class="fl">Display Name (optional)</label><input type="text" id="accNameIn" placeholder="Auto-filled if blank">' + info.fields.map(function(f){ return '<label class="fl">' + esc(f.l) + '</label><input type="' + (f.type||'text') + '" id="af_' + f.k + '" placeholder="' + esc(f.ph) + '">'; }).join('') + '<button class="btn" style="margin-top:14px" onclick="saveAcc(\\'' + type + '\\')">&#10003; Add ' + esc(info.title) + '</button></div>';
 }
 async function saveAcc(type) {
   var creds = {}; PLATFORMS[type].fields.forEach(function(f){ creds[f.k] = document.getElementById('af_' + f.k).value.trim(); });
@@ -1898,15 +1992,17 @@ function loadTemplate(name, customHeadline) {
     var bTxt = new CanvasObject('text', { x:180, y:100, text:'BREAKING NEWS', fontSize:28, color:'#FFFFFF', fontFamily:'Impact' }); measureTextObj(bTxt); state.objects.push(bTxt);
     var hTxt = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-160, text:(customHeadline||'Your Headline Here').replace(/(.{1,30})(\\s+|$)/g,'$1\\n').trim(), fontSize:48, color:'#FFFFFF', use3D:true, shadow3dDepth:4 }); measureTextObj(hTxt); state.objects.push(hTxt);
   } else if (name === 'javagoat_brand') {
-    state.backgroundImage = keepBg; var br = (APP && APP.branding) || {}, barC = br.barColor || '#2563EB', txtC = br.textColor || '#FFFFFF';
+    state.backgroundImage = keepBg; var br = (APP && APP.branding) || {}, barC = br.barColor || '#ffd23f', txtC = br.textColor || '#1f1a10';
     state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
     state.objects.push(new CanvasObject('shape', { x:state.canvas.width/2, y:state.canvas.height-45, width:state.canvas.width, height:90, fill:barC, data:{shape:'rectangle'} }));
     var t1 = new CanvasObject('text', { x:state.canvas.width/2, y:45, text:(APP&&APP.name)||'JavaGoat', fontSize:36, color:txtC }); measureTextObj(t1);
-    var t2 = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-45, text:br.bottomText||'For more updates, Like & Follow', fontSize:32, color:txtC }); measureTextObj(t2);
+    var t2 = new CanvasObject('text', { x:state.canvas.width/2, y:state.canvas.height-45, text:br.bottomText||'For more content, Like and Share', fontSize:32, color:txtC }); measureTextObj(t2);
     state.objects.push(t1, t2);
   } else {
     state.backgroundImage = null;
-    if (name==='instagram') { resizeCanvas(1080,1080); state.backgroundColor='#F59E0B'; addText('Instagram Post',72,true); }
+    if (name==='youtube') { resizeCanvas(1280,720); state.backgroundColor='#EF4444'; addText('Your Title Here',80,true); state.selectedObj.color='#FFFFFF'; }
+    else if (name==='instagram') { resizeCanvas(1080,1080); state.backgroundColor='#F59E0B'; addText('Instagram Post',72,true); }
+    else if (name==='tiktok') { resizeCanvas(1080,1920); state.backgroundColor='#0F172A'; addText('TikTok Video',96,true); state.selectedObj.color='#06B6D4'; state.selectedObj.use3D=true; state.selectedObj.shadow3dColor='#E11D48'; state.selectedObj.shadow3dDepth=8; }
     else if (name==='business') { resizeCanvas(1200,630); state.backgroundColor='#2563EB'; addText('Your Business',64,true); state.selectedObj.color='#FFFFFF'; }
     else if (name==='gradient1') state.backgroundColor='#8B5CF6';
     else if (name==='gradient2') state.backgroundColor='#EF4444';
@@ -1928,16 +2024,16 @@ function duplicateObject() { if (!state.selectedObj) return; var o = state.selec
 function deleteSelected() { if (!state.selectedObj) return; state.objects = state.objects.filter(function(o){ return o !== state.selectedObj; }); selectObject(null); updateLayersList(); render(); saveHistory(); document.getElementById('contextMenu').style.display='none'; }
 function switchPanel(btn) {
   document.querySelectorAll('.tool-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active');
-  var t = btn.dataset.target, titles = {'upload-panel':'Upload & Size','templates-panel':'Templates','text-panel':'Text Tools','elements-panel':'Shapes','ai-panel':'AI Tools','layers-panel':'Layers','adjust-panel':'Adjust & Export'};
+  var t = btn.dataset.target, titles = {'upload-panel':'Upload & Size','templates-panel':'Templates','text-panel':'Text Tools','elements-panel':'Shapes','ai-panel':'AI Designer','layers-panel':'Layers','adjust-panel':'Adjust & Export'};
   document.getElementById('panelTitle').innerText = titles[t] || 'Tools';
   document.querySelectorAll('.panel-content').forEach(function(p){p.style.display='none';});
   document.getElementById(t).style.display = 'block';
-  if (window.innerWidth <= 768) document.getElementById('sidePanel').style.display='flex';
+  if (window.innerWidth <= 740) document.getElementById('sidePanel').style.display='flex';
 }
 function closePanel() { document.getElementById('sidePanel').style.display='none'; }
 function updateLayersList() {
   var c = document.getElementById('layersContainer');
-  if (!state.objects.length) { c.innerHTML='<div class="mu" style="text-align:center;padding:1.5rem">No layers yet</div>'; return; }
+  if (!state.objects.length) { c.innerHTML='<div style="text-align:center;padding:1.5rem;color:#64748B">No layers yet</div>'; return; }
   c.innerHTML = '';
   state.objects.slice().reverse().forEach(function(obj) {
     var d = document.createElement('div'); d.className = 'layer-item' + (state.selectedObj===obj?' active':'');
