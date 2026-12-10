@@ -1089,7 +1089,7 @@ th{font-size:12px;text-transform:uppercase;color:var(--muted)}
     <div class="side-foot">
       <div class="user-box"><div class="avatar" id="uAvatar">J</div><div class="u-meta"><div class="u-name" id="uName">JavaGoat</div><div class="u-mail" id="uMail"></div></div></div>
       <button class="logout-btn" onclick="authOut()">Log out</button>
-      <div class="tk-pill"><span class="dot"></span> 24/7 Cloud Cron Active</div>
+      <div class="tk-pill"><span class="dot"></span> 24/7 Active</div>
     </div>
   </aside>
   <main class="jg-main"><div class="alert" id="globalAlert"></div><div id="pageRoot"></div></main>
