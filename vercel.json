@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
+  "schedules": {
+    "javagoat-autopost": {
+      "schedule": "*/15 * * * *",
       "path": "/api/cron",
-      "schedule": "0 8 * * *"
+      "requestMethod": "GET",
+      "jitter": 15
     }
-  ]
+  }
 }
